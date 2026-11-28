@@ -6,6 +6,13 @@ versioning: [Semantic Versioning](https://semver.org/) (see README "版本管理
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-11-28
+
+### Fixed
+- Release binaries reported `-dirty` in `dumprec /v`: the original
+  Microsoft files (CRLF) were renormalized on Windows checkouts.
+  `upstream/**` is now kept byte-exact via `.gitattributes`.
+
 ## [1.0.0] - 2026-11-28
 
 First versioned release, rewritten from the Microsoft DumpRec sample

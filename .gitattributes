@@ -6,3 +6,5 @@
 # Test inputs must stay byte-exact (UTF-16, CRLF, binary)
 tests/samples/** -text
 tests/expected/** text eol=lf
+# Original Microsoft sample: keep byte-exact (CRLF) so checkouts stay clean
+upstream/** -text

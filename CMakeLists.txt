@@ -6,7 +6,7 @@ cmake_minimum_required(VERSION 3.16)
 # v<MAJOR>.<MINOR>.<PATCH>. CI refuses to release a tag that does not match.
 # -----------------------------------------------------------------------------
 project(WheaDumpRec
-        VERSION 1.0.0
+        VERSION 1.0.1
         DESCRIPTION "WHEA / UEFI CPER error record decoder"
         LANGUAGES C)
 
