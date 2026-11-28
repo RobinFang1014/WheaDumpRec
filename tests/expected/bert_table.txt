@@ -1,0 +1,13 @@
+Input: bert_table.bin (binary, 48 bytes)
+
+ACPI BERT table (Boot Error Record Table) - this is the table, not the error data
+  Length                            : 48
+  Revision                          : 1
+  OEM ID / Table ID                 : "OEMID " / "TABLEID "
+  Boot Error Region Length          : 0x1000 (4096 bytes)
+  Boot Error Region Address         : 0x0000000067d7e000
+
+Dump the Boot Error Region and decode it with /g, e.g. in the UEFI Shell:
+  dmem 0x67d7e000 0x1000 > bert.txt
+  dumprec /g bert.txt
+On Linux the region is /sys/firmware/acpi/tables/data/BERT.

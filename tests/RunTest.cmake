@@ -1,21 +1,28 @@
 # Decode one sample and compare the output with the golden file.
 #   cmake -DEXE=dumprec -DINPUT=tests/samples/x.bin -DEXPECTED=tests/expected/x.txt
-#         -DACTUAL=build/test-out/x.txt [-DARGS="/l"] -P RunTest.cmake
+#         -DACTUAL=build/test-out/x.txt [-DARGS="/l"] [-DOPT=/g] [-DEXPECT_RC=3]
+#         -P RunTest.cmake
 # Set environment variable DUMPREC_UPDATE_EXPECTED=1 to regenerate golden files.
 
 get_filename_component(_dir ${INPUT} DIRECTORY)
 get_filename_component(_name ${INPUT} NAME)
 separate_arguments(_extra UNIX_COMMAND "${ARGS}")
+if(NOT OPT)
+    set(OPT /b)
+endif()
+if(NOT DEFINED EXPECT_RC)
+    set(EXPECT_RC 0)
+endif()
 
 # Run from the sample directory with a bare file name so the output does not
 # contain machine-specific paths.
-execute_process(COMMAND ${EXE} /q ${_extra} /b ${_name}
+execute_process(COMMAND ${EXE} /q ${_extra} ${OPT} ${_name}
                 WORKING_DIRECTORY ${_dir}
                 OUTPUT_VARIABLE _out
                 ERROR_VARIABLE _err
                 RESULT_VARIABLE _rc)
-if(NOT _rc EQUAL 0)
-    message(FATAL_ERROR "dumprec exited with ${_rc}\n${_err}")
+if(NOT _rc EQUAL EXPECT_RC)
+    message(FATAL_ERROR "dumprec exited with ${_rc}, expected ${EXPECT_RC}\n${_err}")
 endif()
 string(REPLACE "\r\n" "\n" _out "${_out}")
 

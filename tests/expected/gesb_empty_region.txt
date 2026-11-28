@@ -1,0 +1,11 @@
+Input: gesb_empty_region.bin (binary, 256 bytes)
+
+Generic Error Status Block (ACPI 18.3.2.7.1)
+  Block Status                      : 0x00000000
+    Flags                           : none
+    Error Data Entry Count          : 0
+  Raw Data Offset                   : 0x0
+  Raw Data Length                   : 0x0 (0 bytes)
+  Data Length                       : 0x0 (0 bytes)
+  Error Severity                    : Recoverable (0)
+  No error recorded (Block Status = 0, Data Length = 0).

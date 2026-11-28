@@ -212,6 +212,58 @@ def pci_bus_section():
                        0xFED00000, 0xDEADBEEF, 1 << 56, 0x4000, 0x4100, 0)
 
 
+# ------------------------------------- ACPI Generic Error Status Block
+
+def gesb_entry(typ, body, esev, rev=0x0300, valid=None, flags=1, fru=None, ts=None,
+               elen=None):
+    """Generic Error Data Entry (ACPI Table 18.12)."""
+    if valid is None:
+        valid = (4 if (rev >> 8) >= 3 and ts else 0) | (2 if fru else 0)
+    fru_txt = (fru or "").encode()[:20].ljust(20, b"\0")
+    e = struct.pack("<16sIHBBI16s20s", guid(typ), esev, rev, valid, flags,
+                    len(body) if elen is None else elen, b"\0" * 16, fru_txt)
+    if (rev >> 8) >= 3:
+        e += ts or b"\0" * 8
+    return e + body
+
+
+def gesb(entries, sev, status=None, raw=b"", raw_off=None, dlen=None, pad_to=0):
+    """Generic Error Status Block (ACPI Table 18.11)."""
+    data = b"".join(entries)
+    if status is None:
+        status = (1 if sev in (SEV_RECOVERABLE, SEV_FATAL) else 2) | (len(entries) << 4)
+    off = 20 + len(data) if raw_off is None else raw_off
+    hdr = struct.pack("<IIIII", status, off if raw else 0, len(raw),
+                      len(data) if dlen is None else dlen, sev)
+    blk = bytearray(hdr + data)
+    if raw:
+        if off + len(raw) > len(blk):
+            blk += b"\0" * (off + len(raw) - len(blk))
+        blk[off:off + len(raw)] = raw
+    if pad_to > len(blk):
+        blk += b"\0" * (pad_to - len(blk))
+    return bytes(blk)
+
+
+def acpi_bert_table(region_len, region_addr):
+    t = bytearray(b"BERT" + struct.pack("<IB", 48, 1) + b"\0" + b"OEMID " + b"TABLEID " +
+                  struct.pack("<I4sI", 1, b"TEST", 1) + struct.pack("<IQ", region_len, region_addr))
+    t[9] = (-sum(t)) & 0xFF
+    return bytes(t)
+
+
+def dmem_dump(b, base):
+    out = ["Memory Address %016X %X Bytes" % (base, len(b))]
+    for o in range(0, len(b), 16):
+        c = b[o:o + 16]
+        h = " ".join("%02X" % x for x in c[:8])
+        if len(c) > 8:
+            h += "-" + " ".join("%02X" % x for x in c[8:])
+        a = "".join(chr(x) if 0x20 <= x < 0x7f else "." for x in c)
+        out.append("  %08X: %-47s  *%s*" % (base + o, h, a))
+    return "\r\n".join(out) + "\r\n"
+
+
 # ------------------------------------------------------------- writers
 
 def hexstr(b):
@@ -365,6 +417,40 @@ def main():
 
     # 12. Truncated record (only first 300 bytes of the MCE)
     write("truncated_record.bin", mce[:300])
+
+    # 13. UEFI Shell dmem dump of a CPER record (for /b)
+    write("uefi_dmem_cper.txt", dmem_dump(pcie_ue, 0x67D7E000).encode())
+
+    # ---- Generic Error Status Blocks (decoded with /g) ----
+    # 14. BERT Boot Error Region: fatal Surprise Down at a root port, revision 3.0 entry
+    #     with timestamp, region padded to 1 KiB with zeros
+    sd = pcie_section(0, 0x3A, 0x01, 0x1, 0x1022, 0x14AB, 4, ue=1 << 5, ue_sev=0x0046_2030,
+                      fep=5, root_status=0x0000_0054, src_id=0x3A09_0000, lnksts=0x0105,
+                      devsts=0x0004)
+    write("gesb_bert_pcie_fatal.bin",
+          gesb([gesb_entry(SEC_PCIE, sd, SEV_FATAL, ts=ts_binary(2026, 11, 27, 22, 10, 3))],
+               SEV_FATAL, pad_to=1024))
+
+    # 15. GHES status block as printed by UEFI Shell dmem: corrected memory error,
+    #     revision 2.1 entry (64-byte header, no timestamp) + 16 bytes of raw data
+    m = memory_section(0x0000_0021_8765_4000, 0, 2, 3, 1, 0, 9, 0x1234, 0x80, 0, 2, 0x0012, 0x0033)
+    g = gesb([gesb_entry(SEC_MEMORY, m, SEV_CORRECTED, rev=0x0201, fru="DIMM_P0_C2")],
+             SEV_CORRECTED, raw=bytes(range(0xA0, 0xB0)))
+    write("gesb_ghes_mem_dmem.txt", dmem_dump(g, 0x7F8A5018).encode())
+
+    # 16. Malformed block - typical firmware mistakes:
+    #     entry count 2 but one entry, Error Data Length 16 bytes too long,
+    #     Timestamp Valid on a rev 2.1 entry, Raw Data overlapping the entries
+    bad = gesb([gesb_entry(SEC_MEMORY, m, SEV_CORRECTED, rev=0x0201, valid=0x4, elen=len(m) + 16)],
+               SEV_CORRECTED, status=0x2 | (2 << 4), raw=b"\xEE" * 16, raw_off=100,
+               dlen=64 + len(m))
+    write("gesb_bad_lengths.bin", bad)
+
+    # 17. Empty BERT region (no error since last boot)
+    write("gesb_empty_region.bin", b"\0" * 256)
+
+    # 18. The ACPI BERT table itself (points at the region)
+    write("bert_table.bin", acpi_bert_table(0x1000, 0x67D7E000))
 
 
 if __name__ == "__main__":

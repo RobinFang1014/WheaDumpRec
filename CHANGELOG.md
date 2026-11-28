@@ -6,6 +6,28 @@ versioning: [Semantic Versioning](https://semver.org/) (see README "版本管理
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-11-28
+
+### Added
+- `/g <file|hex|->`: decode an ACPI Generic Error Status Block - the format of
+  the BERT Boot Error Region and GHES error status blocks, i.e. the data as
+  firmware wrote it before Windows converts it to CPER. Section bodies use
+  the existing CPER section decoders.
+- `/g` consistency checks: entry count vs. Block Status, UE/CE valid bits,
+  reserved bits, Data Length vs. entries, Error Data Length overflow, entry
+  revision and Timestamp Valid on rev 2.x headers, severity values, Raw Data
+  bounds/overlap. Problems are listed at the end; exit code 3.
+- `/g` on an ACPI BERT table prints the Boot Error Region address/length and
+  the UEFI Shell `dmem` command to dump it.
+- `/l` works with `/g`.
+- `/b` prints a hint to use `/g` when the input looks like a status block or
+  a BERT table; `/g` points to `/b` when given a CPER record.
+- Exit codes documented (0 ok, 1 error, 2 usage, 3 /g problems).
+
+### Fixed
+- UEFI Shell `dmem` dumps (`... 07-08 ...` separator) lost the second half of
+  every line.
+
 ## [1.0.1] - 2026-11-28
 
 ### Fixed

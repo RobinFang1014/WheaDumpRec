@@ -7,6 +7,7 @@ WHEA / UEFI CPER 錯誤記錄解碼工具。以 Microsoft
 ```
 dumprec                       # 讀本機 WHEA event（System + Kernel-WHEA/Errors）
 dumprec /b whea.bin           # 解碼 raw CPER（二進位、hex、XML…皆可）
+dumprec /g bert.txt           # 解碼 BERT region / GHES 的 Generic Error Status Block，並檢查格式
 dumprec /l                    # 一行摘要
 dumprec /v                    # 版本資訊
 ```
@@ -17,7 +18,8 @@ dumprec /v                    # 版本資訊
 |---|---|---|
 | 版本號 | 無 | SemVer，`/v`、執行 banner、檔案內容 VERSIONINFO、git commit |
 | 事件來源 | 只有 `Kernel-WHEA/Errors` (Event 20) | 另加 `System` 的 `WHEA-Logger`，跨 channel 去重、依時間排序 |
-| Raw data | 不支援 | `/b`、`/x`：binary、hex 字串、hexdump、Format-Hex、Event Viewer XML / In Words、UTF-16 |
+| Raw data | 不支援 | `/b`、`/x`：binary、hex 字串、hexdump、UEFI Shell `dmem`、Format-Hex、Event Viewer XML / In Words、UTF-16 |
+| BERT / GHES | 不支援 | `/g`：解碼 firmware 原始的 Generic Error Status Block，並做欄位一致性檢查 |
 | PCIe | 只印 section 名稱 | Port/Device ID、Command/Status、PCIe Capability、**AER 每個 bit 的 Severity/Mask、First Error Pointer、TLP Header Log 解碼**、Root Error Status / Source ID |
 | x86 MCA | 基本 MCi_STATUS | Intel/AMD 各自旗標、MCACOD 解碼、Intel SRAR/SRAO/UCNA 分類、**AMD SMCA IPID → bank type (UMC/L3/CS…)**、MCG_CAP、OS Recovery Info |
 | 其他 section | Memory、Processor Generic | 再加 IA32/X64、ARM、Memory 2、PCI/PCI-X Bus/Component、FW Error Reference；未知 section 自動 hex dump |
@@ -36,6 +38,8 @@ dumprec [options] /m <computer> [/u <[domain\]user> <password>|*]
                                       遠端電腦的 event log
 dumprec [options] /b <file|->         Raw CPER data，'-' 代表 stdin
 dumprec [options] /x <hex> [hex...]   直接在命令列給 hex
+dumprec [/l] [/d] /g <file|hex|->     ACPI Generic Error Status Block
+                                      （BERT Boot Error Region / GHES status block）
 
 Options:
   /l          一行摘要
@@ -50,6 +54,28 @@ Options:
 ```
 
 選項可用 `/` 或 `-`，大小寫不拘。讀 `Kernel-WHEA/Errors` channel 通常需要系統管理員權限。
+
+| 結束碼 | 意義 |
+|---|---|
+| 0 | 成功 |
+| 1 | 錯誤，或沒有可解碼的資料（例如 `/b` 找不到 CPER、`/g` 給的是 BERT 表本身） |
+| 2 | 命令列參數錯誤 |
+| 3 | `/g` 解碼完成，但 status block 有一致性問題（可用在自動化測試腳本） |
+
+### `/b` 和 `/g` 該用哪個？
+
+兩者的資料格式不同，所以分成兩個選項：
+
+| | `/b`（CPER record） | `/g`（Generic Error Status Block） |
+|---|---|---|
+| 是誰產生的 | Windows（或 firmware 寫進 ERST） | firmware（BIOS） |
+| 出現在哪裡 | event log 的 `RawData`、`.evtx`、ERST | BERT 的 Boot Error Region、GHES 的 error status block |
+| 開頭 | `"CPER"` 簽章，offset 6 是 `FFFFFFFF` | 沒有簽章，第一個欄位就是 Block Status |
+| 資料位置 | 可以夾在任何資料中間，會自動搜尋 | **必須從第 0 個 byte 開始** |
+| 一個輸入幾筆 | 多筆 | 一個 block |
+
+簡單判斷：**從 Windows 拿到的用 `/b`，從 firmware / 記憶體直接 dump 的用 `/g`**。
+用錯也沒關係：`/b` 遇到像 status block 的資料會提示改用 `/g`，`/g` 遇到 CPER 會提示改用 `/b`。
 
 ### 取得 raw data 的方法
 
@@ -69,13 +95,76 @@ wevtutil qe System /q:"*[System[Provider[@Name='Microsoft-Windows-WHEA-Logger']]
 wevtutil epl System sut01.evtx
 dumprec sut01.evtx
 
-# 5) 從 BIOS log / 序列埠 / BMC 抓到的 hex dump 也能直接貼
+# 5) 從 BIOS log / 序列埠 / BMC / UEFI Shell dmem 抓到的 hex dump 也能直接貼
 dumprec /b uart_dump.txt
 dumprec /x 43 50 45 52 10 02 ff ff ff ff ...
 ```
 
 `/b` 會在輸入中搜尋 `"CPER"` + `FFFFFFFF` 簽章，依 RecordLength 切出每一筆，
 所以一個檔案裡有多筆、前後夾雜其他文字都沒關係。截斷的 record 會解出現有的部分並標示 `!!`。
+
+### BERT / GHES：解碼 firmware 原始資料（`/g`）
+
+BERT region 和 GHES 用的是 ACPI 定義的 *Generic Error Status Block*（ACPI 6.x 18.3.2.7.1）。
+它外層和 CPER 不同，但裡面每個 section 的內容（Memory、PCIe、Processor…）都是 CPER section 格式。
+Windows 開機時會把它轉成 CPER 再寫進 event log：
+
+```
+上次開機發生 fatal error
+  → BIOS 寫入 Boot Error Region（Generic Error Status Block）   ← /g 解這裡
+  → BERT 表記錄這塊 region 的位址與長度
+  → 下次開機 Windows 讀取 → 轉成 CPER → event log              ← /b 解這裡
+```
+
+如果 BIOS 填錯欄位，Windows 可能直接丟掉這筆資料，event log 裡什麼都看不到。
+這時把 region dump 出來用 `/g` 解，就能看到 firmware 實際寫了什麼、錯在哪裡。
+
+**取得資料**
+
+| 環境 | 方法 |
+|---|---|
+| UEFI Shell | `acpiview -s BERT` 查 Boot Error Region 位址/長度，再 `dmem <位址> <長度> > bert.txt` |
+| Linux | `/sys/firmware/acpi/tables/data/BERT` 就是 region 內容 |
+| Windows | 用 RW-Everything 等可讀實體記憶體的工具，dump BERT 指向的位址 |
+| BIOS debug log | 把 code 印出的 status block hex 存成文字檔 |
+
+```
+dumprec /g bert.txt            # 完整解碼 + 一致性檢查
+dumprec /l /g bert.txt         # 一行摘要
+dumprec /g bert_table.bin      # 給的是 BERT 表本身：印出 region 位址與 dmem 指令
+```
+
+`dmem` 的輸出可以直接使用（表頭 `Memory Address ...`、每行的位址、中間的 `-`、
+右側 ASCII 都會自動略過）。binary、純 hex 字串、hexdump 也都可以。
+
+**一致性檢查**（有問題時標示 `!!`，照 firmware 寫的值繼續解，最後列出清單並回傳結束碼 3）：
+
+- Block Status 的 Error Data Entry Count 與實際解出的 entry 數量
+- Block Status 的 UE/CE Valid 與 entry 數量是否矛盾、保留位元是否被設定
+- Data Length 是否超出資料、所有 entry 加總是否剛好等於 Data Length
+- 每個 entry 的 Error Data Length 是否超出 Data Length
+- Revision 是否為 2.x / 3.x；rev < 3.0 卻設了 Timestamp Valid（rev 2.x 的 header 沒有 Timestamp 欄位）
+- Error Severity 是否為定義值
+- Raw Data Offset/Length 是否超出資料、是否與 entry 區域重疊
+- Section 內容長度不足（由各 section 解碼器檢查）
+
+範例（故意填錯的 block）：
+
+```
+Generic Error Data Entry 0: Platform Memory Error Section  [PRIMARY]
+  Entry Header (block offset 0x14, 64 bytes)
+    Revision                        : 0x0201 (2.1)
+    Validation Bits                 : 0x04 [Timestamp]
+    Error Data Length               : 0x60 (96 bytes)
+    !! Timestamp Valid is set but revision 0x0201 has no Timestamp field (needs >= 0x0300)
+    !! Error Data Length runs past Data Length (entry ends at 0xb4, block data ends at 0xa4)
+...
+Consistency check: 4 problem(s)
+  1. Timestamp Valid is set but revision 0x0201 has no Timestamp field (needs >= 0x0300)
+  2. Error Data Length runs past Data Length (entry ends at 0xb4, block data ends at 0xa4)
+  3. Block Status says 2 entries, 1 found in Data Length
+  4. Raw Data (offset 0x64) overlaps the Generic Error Data Entries (which end at 0xa4)
+```
 
 ### 輸出範例（PCIe AER）
 
@@ -144,10 +233,14 @@ cmake -S . -B build && cmake --build build && ctest --test-dir build
 
 ## 測試
 
-`tests/gen_samples.py` 依規格逐欄位產生測試用 CPER record（PCIe AER UE/CE、AMD UMC MCE、
-Intel SRAR、IA32/X64、ARM、Memory 2、PCI Bus、FW Ref、截斷 record…），
-並用各種輸入格式（binary、hexdump、Format-Hex、Event Viewer XML/In Words、UTF-16）存放於
+`tests/gen_samples.py` 依規格逐欄位產生測試資料，並用各種輸入格式
+（binary、hexdump、UEFI `dmem`、Format-Hex、Event Viewer XML/In Words、UTF-16）存放於
 `tests/samples`。`ctest` 會逐一解碼並與 `tests/expected` 比對。
+
+- CPER record（`/b`）：PCIe AER UE/CE、AMD UMC MCE、Intel SRAR、IA32/X64、ARM、Memory 2、
+  PCI Bus、FW Ref、截斷 record…
+- Generic Error Status Block（`/g`，檔名 `gesb_*` / `bert_*`）：BERT fatal PCIe、GHES memory CE
+  （dmem 格式、含 raw data）、故意填錯的 block（`*_bad_*`，預期結束碼 3）、空的 region、BERT 表
 
 修改解碼輸出後重新產生 golden file：
 
@@ -158,6 +251,7 @@ DUMPREC_UPDATE_EXPECTED=1 ctest --test-dir build      # 然後用 git diff 檢�
 ## 參考規格
 
 - UEFI Specification, Appendix N — Common Platform Error Record
+- ACPI Specification 6.x, 18.3.2.7 — Generic Hardware Error Source / Generic Error Status Block、18.3.1 BERT
 - Microsoft Learn — [WHEA 錯誤記錄](https://learn.microsoft.com/zh-tw/windows-hardware/drivers/whea/error-records)
 - EDK2 `MdePkg/Include/Guid/Cper.h`
 - PCI Express Base Specification — 7.5.3 PCIe Capability、7.8.4 Advanced Error Reporting、2.2 TLP header

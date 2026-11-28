@@ -12,6 +12,7 @@
 
 #include "cper.h"
 #include "evtlog.h"
+#include "gesb.h"
 #include "rawinput.h"
 #include "reclist.h"
 #include "dumprec_version.h"
@@ -49,11 +50,11 @@
 #define DR_COMPILER "unknown"
 #endif
 
-typedef enum { MODE_EVENTLOG, MODE_RAW_FILE, MODE_RAW_HEX } run_mode;
+typedef enum { MODE_EVENTLOG, MODE_RAW_FILE, MODE_RAW_HEX, MODE_GESB } run_mode;
 
 typedef struct {
     run_mode mode;
-    const char *raw_path;      /* /b */
+    const char *raw_path;      /* /b or /g */
     char *hex;                 /* /x (joined) */
     const char *evtx;          /* exported log */
     const char *computer;
@@ -95,6 +96,8 @@ static void usage(void)
            "  dumprec [options] /b <file|->         Raw CPER data: binary, hex text, hex dump,\n"
            "                                        Event Viewer XML/\"In Words\" text; '-' = stdin\n"
            "  dumprec [options] /x <hex> [hex...]   Raw CPER data given as hex on the command line\n"
+           "  dumprec [/l] [/d] /g <file|hex|->     ACPI Generic Error Status Block: BERT Boot\n"
+           "                                        Error Region or GHES status block (not CPER)\n"
            "\n"
            "Options:\n"
            "  /l          One-line summary per record instead of full decode\n"
@@ -107,7 +110,16 @@ static void usage(void)
            "  /v          Show version information\n"
            "  /?          Show this help\n"
            "\n"
-           "Options accept '/' or '-' and are case-insensitive.\n");
+           "Options accept '/' or '-' and are case-insensitive.\n"
+           "\n"
+           "/b vs /g:\n"
+           "  /b  data that contains complete CPER records (\"CPER\" signature): event log\n"
+           "      RawData, ERST, anything Windows logged.\n"
+           "  /g  data as firmware wrote it before the OS converted it: the BERT region\n"
+           "      or a GHES Generic Error Status Block (no signature; must start at byte 0).\n"
+           "\n"
+           "Exit codes: 0 ok, 1 error / nothing decoded, 2 usage error,\n"
+           "            3 /g found consistency problems in the block.\n");
 }
 
 static int is_opt(const char *a, const char *name)
@@ -120,7 +132,7 @@ static int is_opt(const char *a, const char *name)
 static int looks_like_option(const char *a)
 {
     static const char *const known[] = { "?", "h", "help", "-help", "v", "version", "-version",
-                                         "b", "x", "f", "m", "u", "l", "d", "n", "r", "o", "q",
+                                         "b", "g", "x", "f", "m", "u", "l", "d", "n", "r", "o", "q",
                                          "verbose" };
     size_t i;
     if (a[0] != '/' && a[0] != '-') {
@@ -177,6 +189,13 @@ static int parse_args(int argc, char **argv, options *o)
                 return -1;
             }
             o->mode = MODE_RAW_FILE;
+            o->raw_path = argv[i];
+        } else if (is_opt(a, "g")) {
+            if (++i >= argc) {
+                fprintf(stderr, "/g requires a file name, hex data or '-' for stdin\n");
+                return -1;
+            }
+            o->mode = MODE_GESB;
             o->raw_path = argv[i];
         } else if (is_opt(a, "x")) {
             if (i + 1 >= argc) {
@@ -245,7 +264,11 @@ static int parse_args(int argc, char **argv, options *o)
     }
 
     if (o->mode != MODE_EVENTLOG && (o->evtx || o->computer)) {
-        fprintf(stderr, "/b and /x cannot be combined with an event log source\n");
+        fprintf(stderr, "/b, /g and /x cannot be combined with an event log source\n");
+        return -1;
+    }
+    if (o->mode == MODE_GESB && (o->newest >= 0 || o->reverse || o->outdir)) {
+        fprintf(stderr, "/n, /r and /o do not apply to /g (one status block per input)\n");
         return -1;
     }
     if (o->user && !o->computer) {
@@ -276,6 +299,43 @@ static int on_raw_record(const uint8_t *data, size_t len, size_t off, void *vctx
     return 0;
 }
 
+/* /b or /g argument: a file, '-' for stdin, or hex data if no such file
+ * exists. On success *owned must be freed. Returns 0 or 1 (error). */
+static int load_input(const char *arg, uint8_t **owned, const uint8_t **buf, size_t *len,
+                      const char **name)
+{
+    *owned = dr_read_file(arg, len);
+    *buf = *owned;
+    *name = arg;
+    if (!*owned) {
+        size_t plen = strlen(arg);
+        if (plen >= 16 && strspn(arg, "0123456789abcdefABCDEFxX ,") == plen) {
+            *buf = (const uint8_t *)arg;
+            *len = plen;
+            *name = "command line";
+        } else {
+            fprintf(stderr, "cannot read '%s': %s\n", arg, strerror(errno));
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static void hint_if_gesb(const uint8_t *buf, size_t len)
+{
+    size_t blen = 0;
+    const char *fmt;
+    uint8_t *b = dr_input_to_bytes(buf, len, &blen, &fmt);
+    if (b && gesb_is_bert_table(b, blen)) {
+        fprintf(stderr, "hint: this is an ACPI BERT table; use /g to show where its Boot Error"
+                        " Region is\n");
+    } else if (b && gesb_looks_plausible(b, blen)) {
+        fprintf(stderr, "hint: this looks like a Generic Error Status Block (BERT region / GHES);"
+                        " decode it with /g\n");
+    }
+    free(b);
+}
+
 static int collect_raw(const options *o, dr_list *list)
 {
     uint8_t *owned = NULL;
@@ -288,31 +348,19 @@ static int collect_raw(const options *o, dr_list *list)
         buf = (const uint8_t *)o->hex;
         len = strlen(o->hex);
         c.name = "command line";
-    } else {
-        /* /b <arg>: a file, or hex data if no such file exists */
-        owned = dr_read_file(o->raw_path, &len);
-        buf = owned;
-        c.name = o->raw_path;
-        if (!owned) {
-            size_t plen = strlen(o->raw_path);
-            if (plen >= 16 && strspn(o->raw_path, "0123456789abcdefABCDEFxX ,") == plen) {
-                buf = (const uint8_t *)o->raw_path;
-                len = plen;
-                c.name = "command line";
-            } else {
-                fprintf(stderr, "cannot read '%s': %s\n", o->raw_path, strerror(errno));
-                return 1;
-            }
-        }
+    } else if (load_input(o->raw_path, &owned, &buf, &len, &c.name)) {
+        return 1;
     }
     c.list = list;
     c.index = 0;
     found = dr_scan_input(buf, len, on_raw_record, &c, &fmt);
-    free(owned);
     if (!found) {
         fprintf(stderr, "no CPER record (signature \"CPER\" ... FFFFFFFF) found in %s\n", c.name);
+        hint_if_gesb(buf, len);
+        free(owned);
         return 1;
     }
+    free(owned);
     if (strcmp(fmt, "binary") != 0) {
         /* byte offsets are meaningless for text input: number the records instead */
         size_t i;
@@ -325,6 +373,53 @@ static int collect_raw(const options *o, dr_list *list)
         fprintf(stderr, "[%s] %zu record(s), input format: %s\n", c.name, found, fmt);
     }
     return 0;
+}
+
+/* ------------------------------------------------------------ /g -- */
+
+static int run_gesb(const options *o)
+{
+    uint8_t *owned = NULL, *bytes;
+    const uint8_t *buf;
+    size_t len = 0, blen = 0;
+    const char *name, *fmt;
+    int problems;
+
+    if (load_input(o->raw_path, &owned, &buf, &len, &name)) {
+        return 1;
+    }
+    bytes = dr_input_to_bytes(buf, len, &blen, &fmt);
+    free(owned);
+    if (!bytes) {
+        fprintf(stderr, "out of memory\n");
+        return 1;
+    }
+    printf("Input: %s (%s, %zu bytes)\n\n", name, fmt, blen);
+    fflush(stdout);
+
+    if (gesb_is_bert_table(bytes, blen)) {
+        gesb_print_bert_table(bytes, blen);
+        free(bytes);
+        return 1;
+    }
+    if (blen >= 10 && memcmp(bytes, "CPER", 4) == 0 && rd32(bytes, 6) == CPER_SIGNATURE_END) {
+        fprintf(stderr, "this input is a CPER record, not a Generic Error Status Block - use /b\n");
+        free(bytes);
+        return 1;
+    }
+
+    if (o->summary) {
+        char sum[512];
+        gesb_summary(bytes, blen, sum, sizeof(sum));
+        printf("%-13s %s\n", "Severity", "First entry: details  [entries, problems]");
+        out_rule('-');
+        printf("%s\n", sum);
+        problems = strstr(sum, "problem(s)") != NULL;
+    } else {
+        problems = gesb_decode(bytes, blen, o->hexdump);
+    }
+    free(bytes);
+    return problems ? 3 : 0;
 }
 
 /* -------------------------------------------------------- output -- */
@@ -420,6 +515,10 @@ int main(int argc, char **argv)
         print_version_line(stdout);
         printf("\n\n");
         fflush(stdout);
+    }
+
+    if (o.mode == MODE_GESB) {
+        return run_gesb(&o);
     }
 
     if (o.mode == MODE_EVENTLOG) {

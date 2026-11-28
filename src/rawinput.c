@@ -98,7 +98,8 @@ static void emit_token(bytebuf *out, const token *t, int swap)
     }
 }
 
-static void parse_line(const char *s, size_t n, bytebuf *out, int swap, token *tok)
+/* Returns 1 if the line was a hex-dump line. dump_only: ignore other lines. */
+static int parse_line(const char *s, size_t n, bytebuf *out, int swap, int dump_only, token *tok)
 {
     size_t i = 0, nt = 0, t, first;
     int dumpline = 0;
@@ -106,7 +107,8 @@ static void parse_line(const char *s, size_t n, bytebuf *out, int swap, token *t
     /* tokenize */
     while (i < n && nt < MAX_TOKENS_PER_LINE) {
         size_t start;
-        while (i < n && is_sep((unsigned char)s[i])) {
+        while (i < n && (is_sep((unsigned char)s[i]) || (s[i] == '-' && nt > 0 && tok[nt - 1].n == 2 &&
+                                                          tok[nt - 1].s + 2 == s + i))) {
             i++;
         }
         if (i >= n) {
@@ -114,6 +116,13 @@ static void parse_line(const char *s, size_t n, bytebuf *out, int swap, token *t
         }
         start = i;
         while (i < n && !is_sep((unsigned char)s[i])) {
+            /* UEFI Shell dmem prints "... 07 08-09 0A ...": split "xx-xx" */
+            if (s[i] == '-' && i - start == 2 && i + 2 < n &&
+                hexval((unsigned char)s[start]) >= 0 && hexval((unsigned char)s[start + 1]) >= 0 &&
+                hexval((unsigned char)s[i + 1]) >= 0 && hexval((unsigned char)s[i + 2]) >= 0 &&
+                (i + 3 >= n || is_sep((unsigned char)s[i + 3]))) {
+                break;
+            }
             i++;
         }
         tok[nt].s = s + start;
@@ -132,7 +141,7 @@ static void parse_line(const char *s, size_t n, bytebuf *out, int swap, token *t
         nt++;
     }
     if (nt == 0) {
-        return;
+        return 0;
     }
 
     /* drop an offset column: "0000:", "00000000:" or Format-Hex "00000000   43 50" */
@@ -158,18 +167,21 @@ static void parse_line(const char *s, size_t n, bytebuf *out, int swap, token *t
             }
         }
     }
-    if (!dumpline) {
+    if (!dumpline && !dump_only) {
         for (t = first; t < nt; t++) {
             if (tok[t].hex) {
                 emit_token(out, &tok[t], swap);
             }
         }
     }
+    return dumpline;
 }
 
-static int hex_to_bytes(const char *s, size_t n, int swap, bytebuf *out)
+static int hex_to_bytes(const char *s, size_t n, int swap, int dump_only, bytebuf *out,
+                        size_t *dump_lines)
 {
     size_t i = 0;
+    *dump_lines = 0;
     token *tok = (token *)malloc(sizeof(token) * MAX_TOKENS_PER_LINE);
     if (!tok) {
         return -1;
@@ -179,7 +191,7 @@ static int hex_to_bytes(const char *s, size_t n, int swap, bytebuf *out)
         while (i < n && s[i] != '\n') {
             i++;
         }
-        parse_line(s + start, i - start, out, swap, tok);
+        *dump_lines += (size_t)parse_line(s + start, i - start, out, swap, dump_only, tok);
         i++;
     }
     free(tok);
@@ -264,7 +276,8 @@ size_t dr_scan_input(const uint8_t *buf, size_t len, dr_found_fn fn, void *ctx,
 
     for (pass = 0; pass < 2 && !found; pass++) {
         bytebuf bb = { NULL, 0, 0 };
-        if (hex_to_bytes(text, tlen, pass, &bb) == 0 && bb.n) {
+        size_t nd;
+        if (hex_to_bytes(text, tlen, pass, 0, &bb, &nd) == 0 && bb.n) {
             found = scan_bytes(bb.p, bb.n, fn, ctx);
             if (found) {
                 *format = names[pass];
@@ -274,6 +287,70 @@ size_t dr_scan_input(const uint8_t *buf, size_t len, dr_found_fn fn, void *ctx,
     }
     free(conv);
     return found;
+}
+
+static int is_text(const uint8_t *b, size_t len)
+{
+    size_t i;
+    for (i = 0; i < len; i++) {
+        if (b[i] < 0x20 && b[i] != '\n' && b[i] != '\r' && b[i] != '\t') {
+            return 0;
+        }
+        if (b[i] >= 0x80 && !(i < 3 && (b[0] == 0xEF))) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+uint8_t *dr_input_to_bytes(const uint8_t *buf, size_t len, size_t *outlen, const char **format)
+{
+    const char *text;
+    size_t tlen, nd;
+    char *conv = NULL;
+    int be = 0;
+    bytebuf bb = { NULL, 0, 0 };
+
+    if (looks_utf16(buf, len, &be)) {
+        conv = utf16_to_ascii(buf, len, be, &tlen);
+        if (!conv) {
+            return NULL;
+        }
+        text = conv;
+    } else if (!is_text(buf, len)) {
+        uint8_t *copy = (uint8_t *)malloc(len ? len : 1);
+        if (copy) {
+            memcpy(copy, buf, len);
+            *outlen = len;
+            *format = "binary";
+        }
+        return copy;
+    } else {
+        text = (const char *)buf;
+        tlen = len;
+        if (tlen >= 3 && buf[0] == 0xEF && buf[1] == 0xBB && buf[2] == 0xBF) {
+            text += 3;
+            tlen -= 3;
+        }
+    }
+
+    /* Prefer hex-dump lines only (skips headers such as dmem's "Memory Address ..."). */
+    hex_to_bytes(text, tlen, 0, 1, &bb, &nd);
+    if (nd > 0) {
+        *format = "hex dump";
+    } else {
+        free(bb.p);
+        bb.p = NULL;
+        bb.n = bb.cap = 0;
+        hex_to_bytes(text, tlen, 0, 0, &bb, &nd);
+        *format = "hex text";
+    }
+    free(conv);
+    if (!bb.p) {
+        bb.p = (uint8_t *)malloc(1);
+    }
+    *outlen = bb.n;
+    return bb.p;
 }
 
 uint8_t *dr_read_file(const char *path, size_t *len)

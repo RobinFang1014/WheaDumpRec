@@ -151,7 +151,7 @@ static unsigned bcd(uint8_t v) { return (unsigned)((v >> 4) * 10 + (v & 0x0F)); 
  * century. Windows writes binary values; the UEFI text and Linux treat the
  * fields as BCD. Accept whichever interpretation is a valid date.
  */
-static int format_timestamp(const uint8_t *t, char *buf, size_t size, int *was_bcd)
+int cper_format_timestamp(const uint8_t *t, char *buf, size_t size, int *was_bcd)
 {
     unsigned v[7];
     int i;
@@ -186,7 +186,7 @@ void cper_timestamp_str(const uint8_t *p, size_t len, char *buf, size_t size)
     if (len < CPER_HEADER_SIZE || !(rd32(p, 16) & 2)) {
         return;
     }
-    if (!format_timestamp(p + 24, buf, size, &was_bcd)) {
+    if (!cper_format_timestamp(p + 24, buf, size, &was_bcd)) {
         buf[0] = '\0';
     }
 }
@@ -199,7 +199,7 @@ int cper_looks_valid(const uint8_t *p, size_t len)
            rd32(p, 20) >= CPER_HEADER_SIZE;
 }
 
-static void print_guid_field(int indent, const char *label, const uint8_t *p, size_t off)
+void cper_print_guid(int indent, const char *label, const uint8_t *p, size_t off)
 {
     char gs[40];
     dr_guid g = rdguid(p, off);
@@ -208,6 +208,59 @@ static void print_guid_field(int indent, const char *label, const uint8_t *p, si
         out_field(indent, label, "%s (%s)", guid_str(&g, gs), name);
     } else {
         out_field(indent, label, "%s", guid_str(&g, gs));
+    }
+}
+
+/* ------------------------------------------------ shared helpers -- */
+
+void cper_print_fru_text(int indent, const uint8_t *t)
+{
+    char fru[21];
+    size_t i;
+    for (i = 0; i < 20; i++) {
+        uint8_t c = t[i];
+        if (c == 0) {
+            break;
+        }
+        fru[i] = (c >= 0x20 && c < 0x7F) ? (char)c : '.';
+    }
+    fru[i] = '\0';
+    out_field(indent, "FRU Text", "\"%s\"", fru);
+}
+
+char *cper_section_flags_str(uint32_t flags, char *buf, size_t size)
+{
+    return bits_to_str(buf, size, flags, k_desc_flags, DR_COUNTOF(k_desc_flags));
+}
+
+void cper_decode_section(const dr_guid *type, const uint8_t *data, size_t len, int indent,
+                         int hexdump)
+{
+    const section_handler *h = find_handler(type);
+    if (h) {
+        h->decode(data, len, indent);
+    } else {
+        out_line(indent, "(no decoder for this section type - raw data follows)");
+    }
+    if (!h || hexdump) {
+        out_line(indent, "Raw section data (%zu bytes):", len);
+        out_hexdump(indent + 1, data, len, 0);
+    }
+}
+
+void cper_section_summary(const dr_guid *type, const uint8_t *data, size_t len, char *buf,
+                          size_t size)
+{
+    const section_handler *h = find_handler(type);
+    char gs[40];
+    str_append(buf, size, "%s", h ? h->short_name : guid_str(type, gs));
+    if (h && h->summary) {
+        char s[200];
+        s[0] = '\0';
+        h->summary(data, len, s, sizeof(s));
+        if (s[0]) {
+            str_append(buf, size, ": %s", s);
+        }
     }
 }
 
@@ -235,18 +288,18 @@ static void decode_header(const uint8_t *p, size_t len)
         out_line(1, "!! Record truncated: only %zu bytes available", len);
     }
     if (valid & 2) {
-        format_timestamp(p + 24, buf, sizeof(buf), &was_bcd);
+        cper_format_timestamp(p + 24, buf, sizeof(buf), &was_bcd);
         out_field(1, "Timestamp", "%s%s%s", buf, (p[27] & 1) ? " (precise)" : "",
                   was_bcd ? " [BCD encoded]" : "");
     }
     if (valid & 1) {
-        print_guid_field(1, "Platform ID", p, 32);
+        cper_print_guid(1, "Platform ID", p, 32);
     }
     if (valid & 4) {
-        print_guid_field(1, "Partition ID", p, 48);
+        cper_print_guid(1, "Partition ID", p, 48);
     }
-    print_guid_field(1, "Creator ID", p, 64);
-    print_guid_field(1, "Notification Type", p, 80);
+    cper_print_guid(1, "Creator ID", p, 64);
+    cper_print_guid(1, "Notification Type", p, 80);
     out_field(1, "Record ID", "0x%016" PRIx64, rd64(p, 96));
     out_field(1, "Flags", "0x%08x [%s]", flags,
               bits_to_str(buf, sizeof(buf), flags, k_hdr_flags, DR_COUNTOF(k_hdr_flags)));
@@ -271,23 +324,13 @@ static void decode_descriptor(const uint8_t *d)
               bits_to_str(buf, sizeof(buf), valid, k_desc_valid, DR_COUNTOF(k_desc_valid)));
     out_field(2, "Flags", "0x%08x [%s]", flags,
               bits_to_str(buf, sizeof(buf), flags, k_desc_flags, DR_COUNTOF(k_desc_flags)));
-    print_guid_field(2, "Section Type", d, 16);
+    cper_print_guid(2, "Section Type", d, 16);
     out_field(2, "Section Severity", "%s (%u)", cper_severity_str(sev), sev);
     if (valid & 1) {
-        print_guid_field(2, "FRU ID", d, 32);
+        cper_print_guid(2, "FRU ID", d, 32);
     }
     if (valid & 2) {
-        char fru[21];
-        size_t i;
-        for (i = 0; i < 20; i++) {
-            uint8_t c = d[52 + i];
-            if (c == 0) {
-                break;
-            }
-            fru[i] = (c >= 0x20 && c < 0x7F) ? (char)c : '.';
-        }
-        fru[i] = '\0';
-        out_field(2, "FRU Text", "\"%s\"", fru);
+        cper_print_fru_text(2, d + 52);
     }
 }
 
@@ -317,7 +360,6 @@ void cper_decode_record(const uint8_t *p, size_t len, const dr_decode_opts *opts
         size_t doff = CPER_HEADER_SIZE + (size_t)i * CPER_DESCRIPTOR_SIZE;
         const uint8_t *d;
         dr_guid type;
-        const section_handler *h;
         const char *name;
         uint32_t soff, slen;
         char gs[40];
@@ -329,7 +371,6 @@ void cper_decode_record(const uint8_t *p, size_t len, const dr_decode_opts *opts
         }
         d = p + doff;
         type = rdguid(d, 16);
-        h = find_handler(&type);
         name = guid_name(&type);
         out_line(0, "Section %u of %u: %s%s", i, count,
                  name ? name : guid_str(&type, gs),
@@ -350,15 +391,7 @@ void cper_decode_record(const uint8_t *p, size_t len, const dr_decode_opts *opts
         }
 
         out_line(1, "Body");
-        if (h) {
-            h->decode(p + soff, slen, 2);
-        } else {
-            out_line(2, "(no decoder for this section type - raw data follows)");
-        }
-        if (!h || opts->hexdump) {
-            out_line(2, "Raw section data (%u bytes):", slen);
-            out_hexdump(3, p + soff, slen, 0);
-        }
+        cper_decode_section(&type, p + soff, slen, 2, opts->hexdump);
     }
 }
 

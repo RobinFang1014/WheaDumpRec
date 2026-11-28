@@ -116,7 +116,18 @@ void cper_timestamp_str(const uint8_t *p, size_t len, char *buf, size_t size);
 
 const char *cper_severity_str(uint32_t sev);
 
-/* Shared helpers used by several section decoders. */
+/* Shared helpers (also used by the Generic Error Status Block decoder). */
+int cper_format_timestamp(const uint8_t *t, char *buf, size_t size, int *was_bcd);
+void cper_print_guid(int indent, const char *label, const uint8_t *p, size_t off);
+void cper_print_fru_text(int indent, const uint8_t *text20);
+char *cper_section_flags_str(uint32_t flags, char *buf, size_t size);
+/* Decode a section body by type (hex dump if unknown or hexdump != 0). */
+void cper_decode_section(const dr_guid *type, const uint8_t *data, size_t len, int indent,
+                         int hexdump);
+/* Append "<short name>: <details>" for a section. */
+void cper_section_summary(const dr_guid *type, const uint8_t *data, size_t len, char *buf,
+                          size_t size);
+
 void cper_print_error_status(int indent, const char *label, uint64_t status);
 const char *cper_error_status_type(unsigned type);
 

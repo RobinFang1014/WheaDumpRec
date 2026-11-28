@@ -6,7 +6,7 @@ cmake_minimum_required(VERSION 3.16)
 # v<MAJOR>.<MINOR>.<PATCH>. CI refuses to release a tag that does not match.
 # -----------------------------------------------------------------------------
 project(WheaDumpRec
-        VERSION 1.0.1
+        VERSION 1.1.0
         DESCRIPTION "WHEA / UEFI CPER error record decoder"
         LANGUAGES C)
 
@@ -46,6 +46,7 @@ set(DUMPREC_SOURCES
     src/sec_pcie.c
     src/sec_pci.c
     src/sec_whea.c
+    src/gesb.c
     src/rawinput.c
     src/reclist.c
     src/evtlog_win.c)
@@ -73,11 +74,25 @@ endif()
 enable_testing()
 file(GLOB DUMPREC_TEST_SAMPLES RELATIVE ${CMAKE_SOURCE_DIR}/tests/samples
      ${CMAKE_SOURCE_DIR}/tests/samples/*)
+# Naming convention: gesb_* / bert_* samples are Generic Error Status Block
+# input (/g); *_bad_* is expected to exit 3 (consistency problems);
+# bert_table exits 1 (table, not error data).
 foreach(sample ${DUMPREC_TEST_SAMPLES})
     get_filename_component(stem ${sample} NAME_WE)
+    set(opt /b)
+    set(rc 0)
+    if(stem MATCHES "^(gesb|bert)_")
+        set(opt /g)
+    endif()
+    if(stem MATCHES "_bad_")
+        set(rc 3)
+    endif()
+    if(stem STREQUAL "bert_table")
+        set(rc 1)
+    endif()
     add_test(NAME decode_${stem}
         COMMAND ${CMAKE_COMMAND}
-                -DEXE=$<TARGET_FILE:dumprec>
+                -DEXE=$<TARGET_FILE:dumprec> -DOPT=${opt} -DEXPECT_RC=${rc}
                 -DINPUT=${CMAKE_SOURCE_DIR}/tests/samples/${sample}
                 -DEXPECTED=${CMAKE_SOURCE_DIR}/tests/expected/${stem}.txt
                 -DACTUAL=${CMAKE_BINARY_DIR}/test-out/${stem}.txt
@@ -97,6 +112,13 @@ add_test(NAME hexdump_concat
             -DINPUT=${CMAKE_SOURCE_DIR}/tests/samples/concat_two_records.bin
             -DEXPECTED=${CMAKE_SOURCE_DIR}/tests/expected/hexdump_concat.txt
             -DACTUAL=${CMAKE_BINARY_DIR}/test-out/hexdump_concat.txt
+            -P ${CMAKE_SOURCE_DIR}/tests/RunTest.cmake)
+add_test(NAME summary_gesb_bad
+    COMMAND ${CMAKE_COMMAND}
+            -DEXE=$<TARGET_FILE:dumprec> -DARGS=/l -DOPT=/g -DEXPECT_RC=3
+            -DINPUT=${CMAKE_SOURCE_DIR}/tests/samples/gesb_bad_lengths.bin
+            -DEXPECTED=${CMAKE_SOURCE_DIR}/tests/expected/summary_gesb_bad.txt
+            -DACTUAL=${CMAKE_BINARY_DIR}/test-out/summary_gesb_bad.txt
             -P ${CMAKE_SOURCE_DIR}/tests/RunTest.cmake)
 add_test(NAME version_banner COMMAND dumprec /v)
 set_tests_properties(version_banner PROPERTIES

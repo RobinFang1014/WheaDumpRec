@@ -23,5 +23,11 @@ typedef int (*dr_found_fn)(const uint8_t *data, size_t len, size_t offset, void 
 size_t dr_scan_input(const uint8_t *buf, size_t len, dr_found_fn fn, void *ctx,
                      const char **format);
 
+/* Convert input that has no signature to scan for (e.g. a Generic Error
+ * Status Block) into bytes starting at offset 0. Binary input is copied;
+ * text is parsed as hex. If the text contains hex-dump lines, only those
+ * are used so headers cannot shift offset 0. Returns malloc'ed buffer. */
+uint8_t *dr_input_to_bytes(const uint8_t *buf, size_t len, size_t *outlen, const char **format);
+
 /* Read a whole file ("-" = stdin). Returns malloc'ed buffer or NULL. */
 uint8_t *dr_read_file(const char *path, size_t *len);

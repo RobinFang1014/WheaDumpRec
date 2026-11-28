@@ -1,0 +1,86 @@
+1 record(s)
+
+==============================================================================
+Record 1 of 1   [uefi_dmem_cper.txt, hex text, record 1 of 1]
+------------------------------------------------------------------------------
+Record Header
+  Signature                         : CPER  (end 0xffffffff)
+  Revision                          : 0x0210 (2.16)
+  Section Count                     : 1
+  Error Severity                    : Recoverable (0)
+  Validation Bits                   : 0x00000002 [Timestamp]
+  Record Length                     : 0x198 (408 bytes)
+  Timestamp                         : 2026-11-20 02:22:33 (precise)
+  Creator ID                        : cf07c4bd-b789-4e18-b3c4-1f732cb57131 (Windows Hardware Error Architecture)
+  Notification Type                 : cf93c01f-1a16-4dfc-b8bc-9c4daf67c104 (PCI Express Error (AER))
+  Record ID                         : 0x01db5a1e00000010
+  Flags                             : 0x00000000 [none]
+  Persistence Info                  : 0x0000000000000000
+
+Section 0 of 1: PCI Express Error Section  [PRIMARY]
+  Descriptor
+    Section Offset / Length         : 0xc8 / 0xd0 (208 bytes)
+    Revision                        : 0x0300 (3.0)
+    Validation Bits                 : 0x00 [none]
+    Flags                           : 0x00000001 [Primary]
+    Section Type                    : d995e954-bbc1-430f-ad91-b44dcb3c6f35 (PCI Express Error Section)
+    Section Severity                : Recoverable (0)
+  Body
+    Validation Bits                 : 0x00000000000000ef [Port Type, Version, Command/Status, Device ID, Bridge Control/Status, Capability Structure, AER Info]
+    Port Type                       : Root Port (4)
+    Version                         : 4.00
+    Device ID
+      Segment:Bus:Dev.Func          : 0000:3a:01.1
+      Vendor ID / Device ID         : 1022:14ab
+      Class Code                    : 060400 (base/sub/prog-if)
+      Secondary Bus                 : 0x3b
+      Slot Number                   : 3
+    Command                         : 0x0547 [I/O Space, Memory Space, Bus Master, Parity Error Response, SERR# Enable, Interrupt Disable]
+    Status                          : 0x0010
+      [ 4] Capabilities List
+    Secondary Status                : 0x0000
+    Bridge Control                  : 0x0003 [Parity Error Response, SERR# Enable]
+    PCI Express Capability Structure
+      Capability ID / Next          : 0x10 / 0x00
+      PCIe Capabilities             : 0x0142 (version 2, Root Port, slot implemented)
+      Device Capabilities           : 0x00008002 (MPS supported 512 bytes)
+      Device Control                : 0x2937 (MPS 256, MRRS 512)
+        Enabled: Correctable Error Reporting, Non-Fatal Error Reporting, Fatal Error Reporting, Relaxed Ordering, Extended Tag, No Snoop
+      Device Status                 : 0x000a
+        [ 1] Non-Fatal Error Detected
+        [ 3] Unsupported Request Detected
+      Link Capabilities             : 0x10000105 (max 32.0 GT/s (Gen5) x16, port #16)
+      Link Control                  : 0x0040 (ASPM 0)
+      Link Status                   : 0x2105 (32.0 GT/s (Gen5) x16)
+        Flags: Data Link Layer Link Active
+      Slot Status                   : 0x0040
+        [ 6] Card Present
+      Device Control 2              : 0x0006 (Completion Timeout 65ms-210ms)
+    AER Extended Capability
+      Capability Header             : 0x14810001 (ID 0x0001, ver 1, next 0x148)
+      Uncorrectable Error Status    : 0x00104000
+        [14] Completion Timeout                 Non-Fatal  <== First Error Pointer
+        [20] Unsupported Request Error          Non-Fatal
+      Uncorrectable Error Mask      : 0x00400000
+      Uncorrectable Error Severity  : 0x00462030
+      Correctable Error Status      : 0x00000000
+      Correctable Error Mask        : 0x00002000
+      Adv. Error Cap & Control      : 0x000001ae
+        First Error Pointer         : 14 -> Completion Timeout
+        Capabilities                : ECRC Generation Capable, ECRC Check Capable, ECRC Check Enable
+      Header Log                    : 20000001 3a0900ff 00000080 f0001000
+        TLP Type                    : MRd (Memory Read)  (Fmt 1 4DW, Type 0x00)
+        TC / Attr / TD / EP         : TC0, Attr 000, TD=0, EP=0
+        Length                      : 1 DW
+        Requester ID / Tag          : 3a:01.1 / 0x00
+        Last / First DW BE          : 0xf / 0xf
+        Address (64-bit)            : 0x00000080f0001000
+      Root Error Command            : 0x00000007 [Correctable Error Reporting Enable, Non-Fatal Error Reporting Enable, Fatal Error Reporting Enable]
+      Root Error Status             : 0x00000024
+        [ 2] ERR_FATAL/NONFATAL Received
+        [ 5] Non-Fatal Error Messages Received
+        Adv. Error Interrupt Message Number: 1
+      Error Source ID               : 0x3a090000
+        ERR_COR Source              : 00:00.0
+        ERR_FATAL/NONFATAL Source   : 3a:01.1
+

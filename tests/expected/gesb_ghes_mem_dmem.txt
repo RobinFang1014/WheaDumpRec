@@ -1,0 +1,45 @@
+Input: gesb_ghes_mem_dmem.txt (hex dump, 180 bytes)
+
+Generic Error Status Block (ACPI 18.3.2.7.1)
+  Block Status                      : 0x00000012
+    Flags                           : Correctable Error Valid
+    Error Data Entry Count          : 1
+  Raw Data Offset                   : 0xa4
+  Raw Data Length                   : 0x10 (16 bytes)
+  Data Length                       : 0x90 (144 bytes)
+  Error Severity                    : Corrected (2)
+
+Generic Error Data Entry 0: Platform Memory Error Section  [PRIMARY]
+  Entry Header (block offset 0x14, 64 bytes)
+    Section Type                    : a5bc1114-6f64-4ede-b863-3e83ed7c83b1 (Platform Memory Error Section)
+    Error Severity                  : Corrected (2)
+    Revision                        : 0x0201 (2.1)
+    Validation Bits                 : 0x02 [FRU String]
+    Flags                           : 0x01 [Primary]
+    Error Data Length               : 0x50 (80 bytes)
+    FRU Text                        : "DIMM_P0_C2"
+  Body
+    Validation Bits                 : 0x00000000003fc3bf
+    Error Status                    : 0x0000000000040400
+      Error Type                    : 0x04 ERR_MEM - storage error in DRAM memory
+      Flags                         : Data
+    Memory Error Type               : Single-bit ECC (2)
+    Physical Address                : 0x0000002187654000
+    Physical Address Mask           : 0xffffffffffffffc0
+    Node                            : 0
+    Card                            : 2
+    Module                          : 3
+    Bank Group                      : 1
+    Bank Address                    : 0
+    Device                          : 9
+    Row                             : 4660 (0x1234) incl. extended bits
+    Column                          : 128
+    Chip Identification             : 0
+    Rank Number                     : 0
+    Card Handle (SMBIOS Type 16)    : 0x0012
+    Module Handle (SMBIOS Type 17)  : 0x0033
+
+Raw Data (16 bytes at block offset 0xa4)
+  00a4: a0 a1 a2 a3 a4 a5 a6 a7  a8 a9 aa ab ac ad ae af  |................|
+
+Consistency check: OK
