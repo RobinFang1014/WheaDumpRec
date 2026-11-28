@@ -130,12 +130,16 @@ cmake -S . -B build && cmake --build build && ctest --test-dir build
   - PATCH：bug 修正、解碼文字修正
   - MINOR：新增 section 解碼、新選項（向下相容）
   - MAJOR：命令列選項或輸出格式不相容的變更
-- **發版流程**：
+- **發版流程（自動）**：
   1. 改 `CMakeLists.txt` 的 `VERSION`
   2. 把 `CHANGELOG.md` 的 `[Unreleased]` 內容移到新的 `## [x.y.z] - 日期`
-  3. commit 後打 tag：`git tag -a vx.y.z -m "vx.y.z"`、`git push --follow-tags`
-  4. GitHub Actions 會檢查 tag、CMake 版號、CHANGELOG 三者一致，建置 x64/ARM64，
-     並建立 GitHub Release（附 zip 與 SHA256）
+  3. 兩者放在同一個 commit，push（或 merge PR）到 `main`
+  4. GitHub Actions 發現 `vx.y.z` tag 還不存在，就會建置 x64/ARM64、跑測試，
+     然後在該 commit 打上 tag 並建立 GitHub Release（附 zip 與 SHA256）。
+     不需要在本機裝 git 或手動打 tag；版號沒變的 commit 只會建置與測試。
+  - 也可以手動 push `vx.y.z` tag 觸發發版，CI 會檢查 tag 與 CMake 版號一致。
+  - 網頁上直接編輯檔案也可以：在 GitHub 上改好 `CMakeLists.txt` 與 `CHANGELOG.md`，
+    以同一個 commit 提交到 `main` 即可。
 - CI 在每次 push 都會檢查目前版號在 CHANGELOG 有對應段落，避免忘記更新。
 
 ## 測試

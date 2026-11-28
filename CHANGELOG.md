@@ -34,7 +34,8 @@ First versioned release, rewritten from the Microsoft DumpRec sample
 - Portable decoder core (explicit little-endian parsing, bounds-checked)
   that also builds on Linux for offline analysis and CI.
 - CMake build, GitHub Actions (Windows x64/ARM64, Linux, ASan/UBSan),
-  golden-output regression tests, release packaging on `v*` tags.
+  golden-output regression tests; bumping VERSION on `main` automatically
+  tags the commit and publishes a GitHub Release (manual `v*` tags also work).
 
 ### Fixed (relative to the upstream sample)
 - Record validation compared `RequiredLength < Length` (inverted) and was
