@@ -137,7 +137,7 @@ int guid_eq(const dr_guid *a, const dr_guid *b)
 
 int guid_is_zero(const dr_guid *g)
 {
-    static const dr_guid zero;
+    static const dr_guid zero = { 0, 0, 0, { 0 } };
     return guid_eq(g, &zero);
 }
 
