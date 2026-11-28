@@ -1,0 +1,48 @@
+1 record(s)
+
+==============================================================================
+Record 1 of 1   [intel_mca_srar_formathex.txt, hex text, record 1 of 1]
+------------------------------------------------------------------------------
+Record Header
+  Signature                         : CPER  (end 0xffffffff)
+  Revision                          : 0x0210 (2.16)
+  Section Count                     : 1
+  Error Severity                    : Recoverable (0)
+  Validation Bits                   : 0x00000002 [Timestamp]
+  Record Length                     : 0x1d8 (472 bytes)
+  Timestamp                         : 2026-11-20 02:22:33 (precise)
+  Creator ID                        : cf07c4bd-b789-4e18-b3c4-1f732cb57131 (Windows Hardware Error Architecture)
+  Notification Type                 : e8f56ffe-919c-4cc5-ba88-65abe14913bb (Machine Check Exception (MCE))
+  Record ID                         : 0x01db5a1e00000041
+  Flags                             : 0x00000000 [none]
+  Persistence Info                  : 0x0000000000000000
+
+Section 0 of 1: WHEA XPF MCA Section (x86/x64 Machine Check)  [PRIMARY]
+  Descriptor
+    Section Offset / Length         : 0xc8 / 0x110 (272 bytes)
+    Revision                        : 0x0300 (3.0)
+    Validation Bits                 : 0x00 [none]
+    Flags                           : 0x00000001 [Primary]
+    Section Type                    : 8a1e1d01-42f9-4557-9c33-565e5cc3f7e8 (WHEA XPF MCA Section (x86/x64 Machine Check))
+    Section Severity                : Recoverable (0)
+  Body
+    Version                         : 2
+    CPU Vendor                      : Intel (1)
+    Timestamp                       : 0x0000004200000001
+    Processor Number                : 3
+    APIC ID                         : 0x6
+    MCG_STATUS                      : 0x0000000000000007 [RIPV, EIPV, MCIP]
+    Instruction Pointer             : 0xfffff80087654321
+    MCA Bank                        : 1
+    MCi_STATUS                      : 0xbd80000000100134
+      Flags                         : AR (action required), S (signaled via MCE), ADDRV, MISCV, EN, UC (uncorrected), VAL
+      MCA Error Code                : 0x0134  Cache error: Data Read, Data, L0
+      Model Specific Error Code     : 0x0010
+      Corrected Error Count         : 0
+      Other Info                    : 0x00
+      Severity class: SRAR (software recoverable, action required)
+    MCi_ADDR                        : 0x0000000234567000
+    MCi_MISC                        : 0x0000000000000086 (addr LSB 6, mode: Physical address)
+    Extended Register Count         : 0
+    MCG_CAP                         : 0x0000000001000c16 (22 banks) [MCG_CMCI_P, MCG_TES_P, MCG_SER_P]
+

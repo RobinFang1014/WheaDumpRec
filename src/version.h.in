@@ -1,0 +1,10 @@
+/* Generated from src/version.h.in by CMake - edit the version in CMakeLists.txt. */
+#ifndef DUMPREC_VERSION_H
+#define DUMPREC_VERSION_H
+
+#define DUMPREC_VERSION_MAJOR  @PROJECT_VERSION_MAJOR@
+#define DUMPREC_VERSION_MINOR  @PROJECT_VERSION_MINOR@
+#define DUMPREC_VERSION_PATCH  @PROJECT_VERSION_PATCH@
+#define DUMPREC_VERSION_STRING "@PROJECT_VERSION@"
+
+#endif

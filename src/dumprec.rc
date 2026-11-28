@@ -1,0 +1,41 @@
+// Version resource: shows up in Explorer -> Properties -> Details.
+#include <winver.h>
+#include "dumprec_version.h"
+#include "dumprec_gitversion.h"
+
+#define DR_FILEVER DUMPREC_VERSION_MAJOR,DUMPREC_VERSION_MINOR,DUMPREC_VERSION_PATCH,0
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION    DR_FILEVER
+ PRODUCTVERSION DR_FILEVER
+ FILEFLAGSMASK  VS_FFI_FILEFLAGSMASK
+#if DUMPREC_GIT_DIRTY
+ FILEFLAGS      VS_FF_PRIVATEBUILD
+#else
+ FILEFLAGS      0x0L
+#endif
+ FILEOS         VOS_NT_WINDOWS32
+ FILETYPE       VFT_APP
+ FILESUBTYPE    VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904b0"
+        BEGIN
+            VALUE "FileDescription",  "WHEA / UEFI CPER error record decoder"
+            VALUE "FileVersion",      DUMPREC_VERSION_STRING
+            VALUE "ProductName",      "WheaDumpRec"
+            VALUE "ProductVersion",   DUMPREC_PRODUCT_VERSION
+            VALUE "InternalName",     "dumprec"
+            VALUE "OriginalFilename", "dumprec.exe"
+            VALUE "LegalCopyright",   "MIT License. Based on Microsoft Windows-classic-samples DumpRec."
+#if DUMPREC_GIT_DIRTY
+            VALUE "PrivateBuild",     "Built from a modified working tree"
+#endif
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

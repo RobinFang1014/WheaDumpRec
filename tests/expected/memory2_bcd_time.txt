@@ -1,0 +1,42 @@
+1 record(s)
+
+==============================================================================
+Record 1 of 1   [memory2_bcd_time.bin, offset 0x0]
+------------------------------------------------------------------------------
+Record Header
+  Signature                         : CPER  (end 0xffffffff)
+  Revision                          : 0x0210 (2.16)
+  Section Count                     : 1
+  Error Severity                    : Corrected (2)
+  Validation Bits                   : 0x00000002 [Timestamp]
+  Record Length                     : 0x128 (296 bytes)
+  Timestamp                         : 2026-11-23 23:59:58 [BCD encoded]
+  Creator ID                        : cf07c4bd-b789-4e18-b3c4-1f732cb57131 (Windows Hardware Error Architecture)
+  Notification Type                 : 4e292f96-d843-4a55-a8c2-d481f27ebeee (Corrected Platform Error (CPE))
+  Record ID                         : 0x01db5a1e00000060
+  Flags                             : 0x00000000 [none]
+  Persistence Info                  : 0x0000000000000000
+
+Section 0 of 1: Platform Memory Error Section 2  [PRIMARY]
+  Descriptor
+    Section Offset / Length         : 0xc8 / 0x60 (96 bytes)
+    Revision                        : 0x0300 (3.0)
+    Validation Bits                 : 0x00 [none]
+    Flags                           : 0x00000001 [Primary]
+    Section Type                    : 61ec04fc-48e6-d813-25c9-8daa44750b12 (Platform Memory Error Section 2)
+    Section Severity                : Corrected (2)
+  Body
+    Validation Bits                 : 0x00000000000827ab
+    Error Status                    : 0x0000000000200400
+      Error Type                    : 0x04 ERR_MEM - storage error in DRAM memory
+      Flags                         : First Error
+    Memory Error Type               : Scrub corrected error (13)
+    Physical Address                : 0x0000000880000000
+    Node                            : 1
+    Module                          : 9
+    Device                          : 12
+    Row                             : 131073 (0x20001)
+    Column                          : 127
+    Rank                            : 3
+    Module Handle (SMBIOS Type 17)  : 0x00000045
+

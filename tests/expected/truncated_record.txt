@@ -1,0 +1,43 @@
+1 record(s)
+
+==============================================================================
+Record 1 of 1   [truncated_record.bin, offset 0x0]
+------------------------------------------------------------------------------
+Record Header
+  Signature                         : CPER  (end 0xffffffff)
+  Revision                          : 0x0210 (2.16)
+  Section Count                     : 3
+  Error Severity                    : Fatal (1)
+  Validation Bits                   : 0x00000003 [Platform ID, Timestamp]
+  Record Length                     : 0x38c (908 bytes)
+  !! Record truncated: only 300 bytes available
+  Timestamp                         : 2026-11-22 13:45:00
+  Platform ID                       : aabbccdd-1122-3344-5566-778899aabbcc
+  Creator ID                        : cf07c4bd-b789-4e18-b3c4-1f732cb57131 (Windows Hardware Error Architecture)
+  Notification Type                 : e8f56ffe-919c-4cc5-ba88-65abe14913bb (Machine Check Exception (MCE))
+  Record ID                         : 0x01db5a1e00000030
+  Flags                             : 0x00000000 [none]
+  Persistence Info                  : 0x0000000000000000
+
+Section 0 of 3: Processor Generic Error Section
+  Descriptor
+    Section Offset / Length         : 0x158 / 0xc0 (192 bytes)
+    Revision                        : 0x0300 (3.0)
+    Validation Bits                 : 0x00 [none]
+    Flags                           : 0x00000000 [none]
+    Section Type                    : 9876ccad-47b4-4bdb-b65e-16f193c4f3db (Processor Generic Error Section)
+    Section Severity                : Fatal (1)
+  !! Section body (0x158+0xc0) lies outside the record (0x12c bytes)
+
+Section 1 of 3: WHEA XPF MCA Section (x86/x64 Machine Check)  [PRIMARY]
+  Descriptor
+    Section Offset / Length         : 0x218 / 0x124 (292 bytes)
+    Revision                        : 0x0300 (3.0)
+    Validation Bits                 : 0x00 [none]
+    Flags                           : 0x00000001 [Primary]
+    Section Type                    : 8a1e1d01-42f9-4557-9c33-565e5cc3f7e8 (WHEA XPF MCA Section (x86/x64 Machine Check))
+    Section Severity                : Fatal (1)
+  !! Section body (0x218+0x124) lies outside the record (0x12c bytes)
+
+!! Section descriptor 2 lies beyond the record (offset 0x110)
+

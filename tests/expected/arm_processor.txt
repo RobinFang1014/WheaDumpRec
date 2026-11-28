@@ -1,0 +1,57 @@
+1 record(s)
+
+==============================================================================
+Record 1 of 1   [arm_processor.bin, offset 0x0]
+------------------------------------------------------------------------------
+Record Header
+  Signature                         : CPER  (end 0xffffffff)
+  Revision                          : 0x0210 (2.16)
+  Section Count                     : 1
+  Error Severity                    : Recoverable (0)
+  Validation Bits                   : 0x00000002 [Timestamp]
+  Record Length                     : 0x148 (328 bytes)
+  Timestamp                         : 2026-11-20 02:22:33 (precise)
+  Creator ID                        : cf07c4bd-b789-4e18-b3c4-1f732cb57131 (Windows Hardware Error Architecture)
+  Notification Type                 : 9a78788a-bbe8-11e4-809e-67611e5d46b0 (ARM Synchronous External Abort (SEA))
+  Record ID                         : 0x01db5a1e00000050
+  Flags                             : 0x00000000 [none]
+  Persistence Info                  : 0x0000000000000000
+
+Section 0 of 1: ARM Processor Error Section  [PRIMARY]
+  Descriptor
+    Section Offset / Length         : 0xc8 / 0x80 (128 bytes)
+    Revision                        : 0x0300 (3.0)
+    Validation Bits                 : 0x00 [none]
+    Flags                           : 0x00000001 [Primary]
+    Section Type                    : e19e3d16-bc11-11e4-9caa-c2051d5d46b0 (ARM Processor Error Section)
+    Section Severity                : Recoverable (0)
+  Body
+    Validation Bits                 : 0x00000007
+    Error Info Count                : 2
+    Context Info Count              : 1
+    Section Length                  : 128
+    Error Affinity Level            : 1
+    MPIDR_EL1                       : 0x0000000081000100
+    MIDR_EL1                        : 0x00000000410fd4f1
+    Running State                   : 0x00000001 (running)
+    Error Info 0: Cache (version 0, length 32)
+      Validation Bits               : 0x0017
+      Multiple Error                : 0 (single error)
+      Flags                         : 0x01 [First error captured]
+      Error Information             : 0x00000000044d0017
+        Transaction Type            : Data Access
+        Operation                   : Data read
+        Level                       : 1
+        Corrected                   : Yes
+      Physical Fault Address        : 0x0000000800001040
+    Error Info 1: Bus (version 0, length 32)
+      Validation Bits               : 0x0014
+      Error Information             : 0x0000000080060303
+        Transaction Type            : Generic
+        Operation                   : Generic read
+        Time Out                    : Yes
+        Address Space               : External Memory Access
+      Physical Fault Address        : 0x0000000040000000
+    Context Info 0: AArch64 EL1 context (version 0, 16 bytes)
+      0000: 00 10 00 10 00 80 ff ff  c5 03 00 00 00 00 00 00  |................|
+

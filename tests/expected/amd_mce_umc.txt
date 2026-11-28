@@ -1,0 +1,121 @@
+1 record(s)
+
+==============================================================================
+Record 1 of 1   [amd_mce_umc.bin, offset 0x0]
+------------------------------------------------------------------------------
+Record Header
+  Signature                         : CPER  (end 0xffffffff)
+  Revision                          : 0x0210 (2.16)
+  Section Count                     : 3
+  Error Severity                    : Fatal (1)
+  Validation Bits                   : 0x00000003 [Platform ID, Timestamp]
+  Record Length                     : 0x38c (908 bytes)
+  Timestamp                         : 2026-11-22 13:45:00
+  Platform ID                       : aabbccdd-1122-3344-5566-778899aabbcc
+  Creator ID                        : cf07c4bd-b789-4e18-b3c4-1f732cb57131 (Windows Hardware Error Architecture)
+  Notification Type                 : e8f56ffe-919c-4cc5-ba88-65abe14913bb (Machine Check Exception (MCE))
+  Record ID                         : 0x01db5a1e00000030
+  Flags                             : 0x00000000 [none]
+  Persistence Info                  : 0x0000000000000000
+
+Section 0 of 3: Processor Generic Error Section
+  Descriptor
+    Section Offset / Length         : 0x158 / 0xc0 (192 bytes)
+    Revision                        : 0x0300 (3.0)
+    Validation Bits                 : 0x00 [none]
+    Flags                           : 0x00000000 [none]
+    Section Type                    : 9876ccad-47b4-4bdb-b65e-16f193c4f3db (Processor Generic Error Section)
+    Section Severity                : Fatal (1)
+  Body
+    Validation Bits                 : 0x00000000000003ff
+    Processor Type                  : IA32/X64 (0)
+    Instruction Set                 : X64 (2)
+    Error Type                      : 0x04 [Bus]
+    Operation                       : Data read (1)
+    Flags                           : 0x00 [none]
+    Level                           : 2
+    CPU Version                     : 0x0000000000b00f21 (Family 0x1a, Model 0x2, Stepping 0x1)
+    CPU Brand String                : "AMD EPYC 9965 192-Core Processor"
+    Processor ID (APIC ID)          : 0x40
+    Target Address                  : 0x00000010abcde000
+
+Section 1 of 3: WHEA XPF MCA Section (x86/x64 Machine Check)  [PRIMARY]
+  Descriptor
+    Section Offset / Length         : 0x218 / 0x124 (292 bytes)
+    Revision                        : 0x0300 (3.0)
+    Validation Bits                 : 0x00 [none]
+    Flags                           : 0x00000001 [Primary]
+    Section Type                    : 8a1e1d01-42f9-4557-9c33-565e5cc3f7e8 (WHEA XPF MCA Section (x86/x64 Machine Check))
+    Section Severity                : Fatal (1)
+  Body
+    Version                         : 3
+    CPU Vendor                      : AMD (2)
+    Timestamp                       : 0x0000123456789abc
+    Processor Number                : 64
+    APIC ID                         : 0x40
+    MCG_STATUS                      : 0x0000000000000005 [RIPV, MCIP]
+    Instruction Pointer             : 0xfffff80012345678
+    MCA Bank                        : 17
+    MCi_STATUS                      : 0xbe2020000008009f
+      Flags                         : UECC, SyndV, PCC (processor context corrupt), AddrV, MiscV, En, UC (uncorrected), Val
+      MCA Error Code                : 0x009f  Memory controller error: Read, channel unspecified/15
+      ErrorCodeExt                  : 0x08
+      Severity class: Uncorrected, context corrupt (fatal)
+    MCA_ADDR                        : 0x0600000123456780 (ErrorAddr 0x00000123456780, LSB 6)
+    MCi_MISC                        : 0xd01a0fff01000000
+    Extended Register Count         : 10
+    AMD Extended Registers (WHEA_AMD_EXTENDED_REGISTERS)
+      MCA_IPID                      : 0x0000009600150000
+      MCA_SYND                      : 0x0000abcd00000000
+      MCA_CONFIG                    : 0x00000001000001e5
+      MCA_DESTAT                    : 0x0000000000000000
+      MCA_DEADDR                    : 0x0000000000000000
+      MCA_MISC1                     : 0xd010000001000000
+      MCA_MISC2                     : 0x0000000000000000
+      MCA_MISC3                     : 0x0000000000000000
+      MCA_MISC4                     : 0x0000000000000000
+      MCA_RASCAP                    : 0x0000000000000003
+      IPID decode
+        Hardware ID / McaType       : 0x096 / 0x0000
+        Bank Type                   : UMC - Unified Memory Controller
+        Instance ID                 : 0x000150000
+        Note: for UMC banks MCA_ADDR holds the normalized (DRAM) address, not the system physical address.
+      Syndrome (SYND[63:32])        : 0x0000abcd
+    MCG_CAP                         : 0x000000000f000c1c (28 banks) [MCG_CMCI_P, MCG_TES_P, MCG_SER_P, MCG_EMC_P, MCG_ELOG_P, MCG_LMCE_P]
+    Recovery Info (OS)
+      Failure Reason                : 0x00000000 [none]
+      Action                        : 0x00000000 [none]
+      Action Required               : 0
+      Recovery Succeeded            : 0
+      Recovery Kernel               : 0
+
+Section 2 of 3: Platform Memory Error Section
+  Descriptor
+    Section Offset / Length         : 0x33c / 0x50 (80 bytes)
+    Revision                        : 0x0300 (3.0)
+    Validation Bits                 : 0x02 [FRU String]
+    Flags                           : 0x00000000 [none]
+    Section Type                    : a5bc1114-6f64-4ede-b863-3e83ed7c83b1 (Platform Memory Error Section)
+    Section Severity                : Fatal (1)
+    FRU Text                        : "DIMM_P0_F0"
+  Body
+    Validation Bits                 : 0x00000000003fc3bf
+    Error Status                    : 0x0000000000040400
+      Error Type                    : 0x04 ERR_MEM - storage error in DRAM memory
+      Flags                         : Data
+    Memory Error Type               : Multi-bit ECC (3)
+    Physical Address                : 0x00000010abcde000
+    Physical Address Mask           : 0xffffffffffffffc0
+    Node                            : 0
+    Card                            : 5
+    Module                          : 0
+    Bank Group                      : 1
+    Bank Address                    : 2
+    Device                          : 6
+    Row                             : 48879 (0xbeef) incl. extended bits
+    Column                          : 288
+    Chip Identification             : 0
+    Rank Number                     : 0
+    Card Handle (SMBIOS Type 16)    : 0x0011
+    Module Handle (SMBIOS Type 17)  : 0x0031
+

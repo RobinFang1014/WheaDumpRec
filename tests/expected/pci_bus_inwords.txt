@@ -1,0 +1,41 @@
+1 record(s)
+
+==============================================================================
+Record 1 of 1   [pci_bus_inwords.txt, hex text (little-endian DWORDs), record 1 of 1]
+------------------------------------------------------------------------------
+Record Header
+  Signature                         : CPER  (end 0xffffffff)
+  Revision                          : 0x0210 (2.16)
+  Section Count                     : 1
+  Error Severity                    : Recoverable (0)
+  Validation Bits                   : 0x00000002 [Timestamp]
+  Record Length                     : 0x110 (272 bytes)
+  Timestamp                         : 2026-11-20 02:22:33 (precise)
+  Creator ID                        : cf07c4bd-b789-4e18-b3c4-1f732cb57131 (Windows Hardware Error Architecture)
+  Notification Type                 : 4e292f96-d843-4a55-a8c2-d481f27ebeee (Corrected Platform Error (CPE))
+  Record ID                         : 0x01db5a1e00000070
+  Flags                             : 0x00000000 [none]
+  Persistence Info                  : 0x0000000000000000
+
+Section 0 of 1: PCI/PCI-X Bus Error Section  [PRIMARY]
+  Descriptor
+    Section Offset / Length         : 0xc8 / 0x48 (72 bytes)
+    Revision                        : 0x0300 (3.0)
+    Validation Bits                 : 0x00 [none]
+    Flags                           : 0x00000001 [Primary]
+    Section Type                    : c5753963-3b84-4095-bf78-eddad3f9c9dd (PCI/PCI-X Bus Error Section)
+    Section Severity                : Recoverable (0)
+  Body
+    Validation Bits                 : 0x00000000000001ff
+    Error Status                    : 0x0000000000011600
+      Error Type                    : 0x16 ERR_PARITY - bus parity error
+      Flags                         : Address
+    Error Type                      : Address Parity Error (6)
+    Segment / Bus                   : 0000 / 40
+    Bus Address                     : 0x00000000fed00000
+    Bus Data                        : 0x00000000deadbeef
+    Bus Command                     : 0x0100000000000000 (PCI-X)
+    Requestor ID                    : 0x0000000000004000
+    Completer ID                    : 0x0000000000004100
+    Target ID                       : 0x0000000000000000
+

@@ -1,0 +1,6 @@
+2 record(s)
+
+    #  Time                 Severity      Notify    Primary section: details
+------------------------------------------------------------------------------
+    1  2026-11-21 08:00:05  Corrected     CMC       Memory: Single-bit ECC PA 0x4012345000 Node 1 Card 3 Module 7 Handle 0x0027
+    2  2026-11-20 02:22:33  Corrected     PCIe/AER  PCIe: 0000:41:00.0 [15b3:1021] CE=0x41(Receiver Error)

@@ -1,0 +1,73 @@
+1 record(s)
+
+==============================================================================
+Record 1 of 1   [intel_ia32x64_hexdump.txt, hex text, record 1 of 1]
+------------------------------------------------------------------------------
+Record Header
+  Signature                         : CPER  (end 0xffffffff)
+  Revision                          : 0x0210 (2.16)
+  Section Count                     : 1
+  Error Severity                    : Recoverable (0)
+  Validation Bits                   : 0x00000002 [Timestamp]
+  Record Length                     : 0x1b0 (432 bytes)
+  Timestamp                         : 2026-11-20 02:22:33 (precise)
+  Creator ID                        : cf07c4bd-b789-4e18-b3c4-1f732cb57131 (Windows Hardware Error Architecture)
+  Notification Type                 : e8f56ffe-919c-4cc5-ba88-65abe14913bb (Machine Check Exception (MCE))
+  Record ID                         : 0x01db5a1e00000040
+  Flags                             : 0x00000000 [none]
+  Persistence Info                  : 0x0000000000000000
+
+Section 0 of 1: IA32/X64 Processor Error Section  [PRIMARY]
+  Descriptor
+    Section Offset / Length         : 0xc8 / 0xe8 (232 bytes)
+    Revision                        : 0x0300 (3.0)
+    Validation Bits                 : 0x00 [none]
+    Flags                           : 0x00000001 [Primary]
+    Section Type                    : dc3ea0b0-a144-4797-b95b-53fa242b6e1d (IA32/X64 Processor Error Section)
+    Section Severity                : Recoverable (0)
+  Body
+    Validation Bits                 : 0x000000000000010b
+    Error Info Count                : 2
+    Context Info Count              : 1
+    Local APIC ID                   : 0x22
+    CPUID.01h
+      EAX                           : 0x000806f8 (Family 0x6, Model 0x8f, Stepping 0x8)
+      EBX                           : 0x00200800
+      ECX                           : 0x7ffaf3bf
+      EDX                           : 0xbfebfbff
+    Processor Error Info 0: Cache Check
+      Validation Bits               : 0x0000000000000013
+      Check Information             : 0x00000000048e00ff (valid 0x00ff)
+        Transaction Type            : Generic
+        Operation                   : Data read
+        Level                       : 2
+        Processor Context Corrupt   : No
+        Uncorrected                 : Yes
+        Precise IP                  : No
+        Restartable IP              : No
+        Overflow                    : No
+      Target Address                : 0x00000007fff00040
+      Instruction Pointer           : 0xfffff80122334455
+    Processor Error Info 1: Bus Check
+      Validation Bits               : 0x0000000000000013
+      Check Information             : 0x0000000140cd07ff (valid 0x07ff)
+        Transaction Type            : Data Access
+        Operation                   : Data read
+        Level                       : 3
+        Processor Context Corrupt   : No
+        Uncorrected                 : No
+        Precise IP                  : No
+        Restartable IP              : No
+        Overflow                    : No
+        Participation Type          : Local processor responded to request
+        Time Out                    : Yes
+        Address Space               : Memory Access
+      Target Address                : 0x00000000fed40000
+      Instruction Pointer           : 0x0000000000000000
+    Processor Context Info 0: MSR Registers
+      Register Array Size           : 24 bytes
+      MSR Address                   : 0x00000401
+        [+0x00] 0xbe00000000800400
+        [+0x08] 0x00000007fff00040
+        [+0x10] 0x0000000000000086
+

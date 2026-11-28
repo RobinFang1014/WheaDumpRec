@@ -1,0 +1,98 @@
+2 record(s)
+
+==============================================================================
+Record 1 of 2   [concat_two_records.bin, offset 0x6]
+------------------------------------------------------------------------------
+Record Header
+  Signature                         : CPER  (end 0xffffffff)
+  Revision                          : 0x0210 (2.16)
+  Section Count                     : 2
+  Error Severity                    : Informational (3)
+  Validation Bits                   : 0x00000002 [Timestamp]
+  Record Length                     : 0x158 (344 bytes)
+  Timestamp                         : 2026-11-20 02:22:33 (precise)
+  Creator ID                        : cf07c4bd-b789-4e18-b3c4-1f732cb57131 (Windows Hardware Error Architecture)
+  Notification Type                 : 3d61a466-ab40-409a-a698-f362d464b38f (Boot Error Record)
+  Record ID                         : 0x01db5a1e00000080
+  Flags                             : 0x00000004 [Simulated]
+  Persistence Info                  : 0x0000000000000000
+
+Section 0 of 2: 11223344-5566-7788-99aa-bbccddeeff00  [PRIMARY]
+  Descriptor
+    Section Offset / Length         : 0x110 / 0x28 (40 bytes)
+    Revision                        : 0x0300 (3.0)
+    Validation Bits                 : 0x00 [none]
+    Flags                           : 0x00000001 [Primary]
+    Section Type                    : 11223344-5566-7788-99aa-bbccddeeff00
+    Section Severity                : Informational (3)
+  Body
+    (no decoder for this section type - raw data follows)
+    Raw section data (40 bytes):
+      0000: 00 01 02 03 04 05 06 07  08 09 0a 0b 0c 0d 0e 0f  |................|
+      0010: 10 11 12 13 14 15 16 17  18 19 1a 1b 1c 1d 1e 1f  |................|
+      0020: 20 21 22 23 24 25 26 27                           | !"#$%&'        |
+
+Section 1 of 2: Firmware Error Record Reference Section
+  Descriptor
+    Section Offset / Length         : 0x138 / 0x20 (32 bytes)
+    Revision                        : 0x0300 (3.0)
+    Validation Bits                 : 0x00 [none]
+    Flags                           : 0x00000000 [none]
+    Section Type                    : 81212a96-09ed-4996-9471-8d729c8e69ed (Firmware Error Record Reference Section)
+    Section Severity                : Informational (3)
+  Body
+    Firmware Error Record Type      : SOC Firmware Error Record Type2 (2)
+    Revision                        : 1
+    Record Identifier               : 0x1122334455667788
+    Record Identifier GUID          : 01234567-89ab-cdef-0123-456789abcdef
+    Raw section data (32 bytes):
+      0000: 02 01 00 00 00 00 00 00  88 77 66 55 44 33 22 11  |.........wfUD3".|
+      0010: 67 45 23 01 ab 89 ef cd  01 23 45 67 89 ab cd ef  |gE#......#Eg....|
+
+==============================================================================
+Record 2 of 2   [concat_two_records.bin, offset 0x165]
+------------------------------------------------------------------------------
+Record Header
+  Signature                         : CPER  (end 0xffffffff)
+  Revision                          : 0x0210 (2.16)
+  Section Count                     : 1
+  Error Severity                    : Corrected (2)
+  Validation Bits                   : 0x00000002 [Timestamp]
+  Record Length                     : 0x128 (296 bytes)
+  Timestamp                         : 2026-11-23 23:59:58 [BCD encoded]
+  Creator ID                        : cf07c4bd-b789-4e18-b3c4-1f732cb57131 (Windows Hardware Error Architecture)
+  Notification Type                 : 4e292f96-d843-4a55-a8c2-d481f27ebeee (Corrected Platform Error (CPE))
+  Record ID                         : 0x01db5a1e00000060
+  Flags                             : 0x00000000 [none]
+  Persistence Info                  : 0x0000000000000000
+
+Section 0 of 1: Platform Memory Error Section 2  [PRIMARY]
+  Descriptor
+    Section Offset / Length         : 0xc8 / 0x60 (96 bytes)
+    Revision                        : 0x0300 (3.0)
+    Validation Bits                 : 0x00 [none]
+    Flags                           : 0x00000001 [Primary]
+    Section Type                    : 61ec04fc-48e6-d813-25c9-8daa44750b12 (Platform Memory Error Section 2)
+    Section Severity                : Corrected (2)
+  Body
+    Validation Bits                 : 0x00000000000827ab
+    Error Status                    : 0x0000000000200400
+      Error Type                    : 0x04 ERR_MEM - storage error in DRAM memory
+      Flags                         : First Error
+    Memory Error Type               : Scrub corrected error (13)
+    Physical Address                : 0x0000000880000000
+    Node                            : 1
+    Module                          : 9
+    Device                          : 12
+    Row                             : 131073 (0x20001)
+    Column                          : 127
+    Rank                            : 3
+    Module Handle (SMBIOS Type 17)  : 0x00000045
+    Raw section data (96 bytes):
+      0000: ab 27 08 00 00 00 00 00  00 04 20 00 00 00 00 00  |.'........ .....|
+      0010: 00 00 00 80 08 00 00 00  00 00 00 00 00 00 00 00  |................|
+      0020: 01 00 00 00 09 00 00 00  0c 00 00 00 01 00 02 00  |................|
+      0030: 7f 00 00 00 03 00 00 00  00 00 00 00 00 0d 00 00  |................|
+      0040: 00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  |................|
+      0050: 00 00 00 00 00 00 00 00  00 00 00 00 45 00 00 00  |............E...|
+
