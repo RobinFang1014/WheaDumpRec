@@ -32,9 +32,9 @@ Section 0 of 1: PCI Express Error Section  [PRIMARY]
     Device ID
       Segment:Bus:Dev.Func          : 0000:3a:01.1
       Vendor ID / Device ID         : 1022:14ab
-      Class Code                    : 060400 (base/sub/prog-if)
+      Class Code                    : 060400 (base/sub/prog-if; bytes 00 04 06)
       Secondary Bus                 : 0x3b
-      Slot Number                   : 3
+      Slot Number                   : 3 (raw 0x0018)
     Command                         : 0x0547 [I/O Space, Memory Space, Bus Master, Parity Error Response, SERR# Enable, Interrupt Disable]
     Status                          : 0x0010
       [ 4] Capabilities List

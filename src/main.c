@@ -309,7 +309,7 @@ static int load_input(const char *arg, uint8_t **owned, const uint8_t **buf, siz
     *name = arg;
     if (!*owned) {
         size_t plen = strlen(arg);
-        if (plen >= 16 && strspn(arg, "0123456789abcdefABCDEFxX ,") == plen) {
+        if (plen >= 16 && strspn(arg, "0123456789abcdefABCDEFxX ,\t\r\n") == plen) {
             *buf = (const uint8_t *)arg;
             *len = plen;
             *name = "command line";

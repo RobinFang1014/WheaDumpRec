@@ -6,6 +6,24 @@ versioning: [Semantic Versioning](https://semver.org/) (see README "版本管理
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-09
+
+### Fixed
+- AER First Error Pointer: shows `n/a: no uncorrectable error logged` when
+  the Uncorrectable Error Status is 0 (was the misleading
+  "0 (status bit not set)"), and `stale` when it points at a cleared bit.
+  A non-zero Header Log without any UE is noted as possibly stale.
+- `/b` and `/g` accept a hex argument with trailing CR/LF or tabs.
+- MSVC warning C4132 in guids.c.
+
+### Changed
+- PCIe Device ID: Class Code also prints the raw bytes and flags values that
+  look shifted by one byte (Revision/Prog-IF/Sub-class copied from config
+  0x08-0x0A instead of 0x09-0x0B) for NVMe, AHCI and xHCI, with the likely
+  real class code.
+- PCIe Device ID: Slot Number prints the raw 16-bit value and warns when the
+  reserved bits [2:0] are set.
+
 ## [1.1.0] - 2026-11-28
 
 ### Added

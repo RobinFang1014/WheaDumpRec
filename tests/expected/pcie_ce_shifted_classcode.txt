@@ -1,0 +1,71 @@
+1 record(s)
+
+==============================================================================
+Record 1 of 1   [pcie_ce_shifted_classcode.bin, offset 0x0]
+------------------------------------------------------------------------------
+Record Header
+  Signature                         : CPER  (end 0xffffffff)
+  Revision                          : 0x0210 (2.16)
+  Section Count                     : 1
+  Error Severity                    : Corrected (2)
+  Validation Bits                   : 0x00000002 [Timestamp]
+  Record Length                     : 0x198 (408 bytes)
+  Timestamp                         : 2026-11-20 02:22:33 (precise)
+  Creator ID                        : cf07c4bd-b789-4e18-b3c4-1f732cb57131 (Windows Hardware Error Architecture)
+  Notification Type                 : cf93c01f-1a16-4dfc-b8bc-9c4daf67c104 (PCI Express Error (AER))
+  Record ID                         : 0x01db5a1e00000012
+  Flags                             : 0x00000000 [none]
+  Persistence Info                  : 0x0000000000000000
+
+Section 0 of 1: PCI Express Error Section  [PRIMARY]
+  Descriptor
+    Section Offset / Length         : 0xc8 / 0xd0 (208 bytes)
+    Revision                        : 0x0300 (3.0)
+    Validation Bits                 : 0x00 [none]
+    Flags                           : 0x00000001 [Primary]
+    Section Type                    : d995e954-bbc1-430f-ad91-b44dcb3c6f35 (PCI Express Error Section)
+    Section Severity                : Corrected (2)
+  Body
+    Validation Bits                 : 0x00000000000000ef [Port Type, Version, Command/Status, Device ID, Bridge Control/Status, Capability Structure, AER Info]
+    Port Type                       : PCIe End Point (0)
+    Version                         : 4.00
+    Device ID
+      Segment:Bus:Dev.Func          : 0000:22:00.0
+      Vendor ID / Device ID         : 1c5c:2069
+      Class Code                    : 080200 (base/sub/prog-if; bytes 00 02 08)
+        !! looks shifted by one byte (Revision/Prog-IF/Sub-class = config 0x08-0x0A); likely 010802 NVMe controller, revision 0x00
+      Secondary Bus                 : 0x23
+      Slot Number                   : 4919 (raw 0x99be; reserved bits [2:0] = 6, value may be invalid)
+    Command                         : 0x0547 [I/O Space, Memory Space, Bus Master, Parity Error Response, SERR# Enable, Interrupt Disable]
+    Status                          : 0x0010
+      [ 4] Capabilities List
+    Secondary Status                : 0x0000
+    Bridge Control                  : 0x0003 [Parity Error Response, SERR# Enable]
+    PCI Express Capability Structure
+      Capability ID / Next          : 0x10 / 0x00
+      PCIe Capabilities             : 0x0002 (version 2, PCIe End Point)
+      Device Capabilities           : 0x00008002 (MPS supported 512 bytes)
+      Device Control                : 0x2937 (MPS 256, MRRS 512)
+        Enabled: Correctable Error Reporting, Non-Fatal Error Reporting, Fatal Error Reporting, Relaxed Ordering, Extended Tag, No Snoop
+      Device Status                 : 0x0009
+        [ 0] Correctable Error Detected
+        [ 3] Unsupported Request Detected
+      Link Capabilities             : 0x10000105 (max 32.0 GT/s (Gen5) x16, port #16)
+      Link Control                  : 0x0040 (ASPM 0)
+      Link Status                   : 0x1045 (32.0 GT/s (Gen5) x4)
+        Flags: Slot Clock Configuration
+      Device Control 2              : 0x0000 (Completion Timeout Default (50us-50ms))
+    AER Extended Capability
+      Capability Header             : 0x14810001 (ID 0x0001, ver 1, next 0x148)
+      Uncorrectable Error Status    : 0x00000000
+      Uncorrectable Error Mask      : 0x00000000
+      Uncorrectable Error Severity  : 0x00000000
+      Correctable Error Status      : 0x00002040
+        [ 6] Bad TLP
+        [13] Advisory Non-Fatal Error           (masked)
+      Correctable Error Mask        : 0x00002000
+      Adv. Error Cap & Control      : 0x000001a0
+        First Error Pointer         : 0 (n/a: no uncorrectable error logged)
+        Capabilities                : ECRC Generation Capable, ECRC Check Capable, ECRC Check Enable
+      Header Log                    : 00000000 00000000 00000000 00000000
+

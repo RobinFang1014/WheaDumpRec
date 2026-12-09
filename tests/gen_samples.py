@@ -92,14 +92,15 @@ def record(sections, severity, notify, timestamp, record_id=0x01DB5A1E00000001, 
 
 def pcie_section(seg, bus, dev, fn, vid, did, port_type, ue=0, ue_mask=0, ue_sev=0, ce=0,
                  fep=0, hdrlog=(0, 0, 0, 0), root_status=0, src_id=0, lnksts=0x2105,
-                 devsts=0, devctl2=0):
+                 devsts=0, devctl2=0, class_bytes=bytes([0x00, 0x04, 0x06]), slot_raw=3 << 3,
+                 ce_mask=0x0000_2000):
     valid = 0xFF & ~0x10  # no serial number
     v = struct.pack("<QII", valid, port_type, 0x0400)   # version 4.00 (BCD major.minor)
     v += struct.pack("<I", 0x0010_0547)                 # status: cap list; cmd: io/mem/bm/serr
     v += struct.pack("<I", 0)
     # Device ID
-    v += struct.pack("<HH3sBBHBBHB", vid, did, bytes([0x00, 0x04, 0x06]), fn, dev, seg, bus,
-                     bus + 1, 3 << 3, 0)
+    v += struct.pack("<HH3sBBHBBHB", vid, did, class_bytes, fn, dev, seg, bus,
+                     bus + 1, slot_raw, 0)
     v += struct.pack("<II", 0, 0)                       # serial
     v += struct.pack("<I", 0x0003_0000)                 # bridge ctl: parity resp + SERR#
     # PCIe capability (60 bytes)
@@ -114,7 +115,7 @@ def pcie_section(seg, bus, dev, fn, vid, did, port_type, ue=0, ue_mask=0, ue_sev
     v += bytes(cap)
     # AER (96 bytes)
     aer = bytearray(96)
-    struct.pack_into("<IIIIII", aer, 0, 0x1481_0001, ue, ue_mask, ue_sev, ce, 0x0000_2000)
+    struct.pack_into("<IIIIII", aer, 0, 0x1481_0001, ue, ue_mask, ue_sev, ce, ce_mask)
     struct.pack_into("<I", aer, 0x18, fep | 0x1A0)      # ECRC gen/check capable + MHR cap
     struct.pack_into("<IIII", aer, 0x1C, *hdrlog)
     struct.pack_into("<III", aer, 0x2C, 0x7, root_status, src_id)
@@ -420,6 +421,14 @@ def main():
 
     # 13. UEFI Shell dmem dump of a CPER record (for /b)
     write("uefi_dmem_cper.txt", dmem_dump(pcie_ue, 0x67D7E000).encode())
+
+    # 13b. Endpoint correctable error with a one-byte-shifted Class Code (NVMe 010802
+    #      stored as rev/prog-if/sub-class) and a Slot Number with reserved bits set
+    nv = record([(SEC_PCIE, pcie_section(
+        0, 0x22, 0x00, 0x0, 0x1C5C, 0x2069, 0, ce=(1 << 6) | (1 << 13), devsts=0x0009,
+        lnksts=0x1045, class_bytes=bytes([0x00, 0x02, 0x08]), slot_raw=0x99BE),
+        1, SEV_CORRECTED, None)], SEV_CORRECTED, N_PCIE, T, record_id=0x01DB5A1E00000012)
+    write("pcie_ce_shifted_classcode.bin", nv)
 
     # ---- Generic Error Status Blocks (decoded with /g) ----
     # 14. BERT Boot Error Region: fatal Surprise Down at a root port, revision 3.0 entry

@@ -302,9 +302,14 @@ static void decode_aer(int in, const uint8_t *a, uint32_t port_type, int port_ty
     out_field(in, "Correctable Error Mask", "0x%08x", ce_mask);
 
     out_field(in, "Adv. Error Cap & Control", "0x%08x", capctl);
-    out_field(in + 1, "First Error Pointer", "%u%s%s", fep,
-              (ue & (1u << fep)) ? " -> " : " (status bit not set)",
-              (ue & (1u << fep)) ? aer_name(k_aer_ue, DR_COUNTOF(k_aer_ue), (int)fep) : "");
+    if (ue == 0) {
+        out_field(in + 1, "First Error Pointer", "%u (n/a: no uncorrectable error logged)", fep);
+    } else if (ue & (1u << fep)) {
+        out_field(in + 1, "First Error Pointer", "%u -> %s", fep,
+                  aer_name(k_aer_ue, DR_COUNTOF(k_aer_ue), (int)fep));
+    } else {
+        out_field(in + 1, "First Error Pointer", "%u (stale: UE status bit %u is not set)", fep, fep);
+    }
     out_field(in + 1, "Capabilities", "%s",
               bits_to_str(buf, sizeof(buf), capctl & 0x1FE0u, k_aer_capctl, DR_COUNTOF(k_aer_capctl)));
 
@@ -312,6 +317,9 @@ static void decode_aer(int in, const uint8_t *a, uint32_t port_type, int port_ty
         dw[i] = rd32(a, 0x1C + (size_t)i * 4);
     }
     decode_tlp_header(in, dw);
+    if (ue == 0 && (dw[0] | dw[1] | dw[2] | dw[3])) {
+        out_line(in + 1, "(no uncorrectable error logged - header log content may be stale)");
+    }
 
     /* Root Port / Root Complex Event Collector only */
     if (!port_type_valid || port_type == 4 || port_type == 10) {
@@ -392,6 +400,49 @@ static void decode_pcie_cap(int in, const uint8_t *c)
               cto_range(devctl2 & 0xF), (devctl2 & 0x10) ? ", DISABLED" : "");
 }
 
+/* ------------------------------------------------- Device ID helpers -- */
+
+/*
+ * Class Code is 3 bytes: prog-if, sub-class, base class (PCI config 0x09-0x0B).
+ * Some producers copy config 0x08-0x0A instead (revision, prog-if, sub-class),
+ * which shifts everything by one byte. Flag the well-known cases.
+ */
+typedef struct {
+    uint8_t base, sub, progif;
+    const char *name;
+} class_sig;
+
+static const class_sig k_shift_sigs[] = {
+    { 0x01, 0x08, 0x02, "NVMe controller" },
+    { 0x01, 0x06, 0x01, "SATA AHCI controller" },
+    { 0x0C, 0x03, 0x30, "USB xHCI controller" },
+};
+
+static void print_class_code(int in, const uint8_t *cc)
+{
+    size_t i;
+    out_field(in, "Class Code", "%02x%02x%02x (base/sub/prog-if; bytes %02x %02x %02x)",
+              cc[2], cc[1], cc[0], cc[0], cc[1], cc[2]);
+    for (i = 0; i < DR_COUNTOF(k_shift_sigs); i++) {
+        const class_sig *c = &k_shift_sigs[i];
+        if (cc[1] == c->progif && cc[2] == c->sub) {
+            out_line(in + 1, "!! looks shifted by one byte (Revision/Prog-IF/Sub-class = config"
+                             " 0x08-0x0A); likely %02x%02x%02x %s, revision 0x%02x",
+                     c->base, c->sub, c->progif, c->name, cc[0]);
+        }
+    }
+}
+
+static void print_slot(int in, uint16_t raw)
+{
+    if (raw & 7) {
+        out_field(in, "Slot Number", "%u (raw 0x%04x; reserved bits [2:0] = %u, value may be invalid)",
+                  raw >> 3, raw, raw & 7);
+    } else {
+        out_field(in, "Slot Number", "%u (raw 0x%04x)", raw >> 3, raw);
+    }
+}
+
 /* ---------------------------------------------------------- section -- */
 
 void sec_pcie(const uint8_t *d, size_t len, int in)
@@ -421,9 +472,9 @@ void sec_pcie(const uint8_t *d, size_t len, int in)
         out_field(in + 1, "Segment:Bus:Dev.Func", "%04x:%02x:%02x.%x",
                   rd16(d, 0x21), d[0x23], d[0x20], d[0x1F]);
         out_field(in + 1, "Vendor ID / Device ID", "%04x:%04x", rd16(d, 0x18), rd16(d, 0x1A));
-        out_field(in + 1, "Class Code", "%02x%02x%02x (base/sub/prog-if)", d[0x1E], d[0x1D], d[0x1C]);
+        print_class_code(in + 1, d + 0x1C);
         out_field(in + 1, "Secondary Bus", "0x%02x", d[0x24]);
-        out_field(in + 1, "Slot Number", "%u", rd16(d, 0x25) >> 3);
+        print_slot(in + 1, rd16(d, 0x25));
     }
     if (bit(v, 2)) {
         uint32_t cs = rd32(d, 16);

@@ -32,9 +32,9 @@ Section 0 of 1: PCI Express Error Section  [PRIMARY]
     Device ID
       Segment:Bus:Dev.Func          : 0000:41:00.0
       Vendor ID / Device ID         : 15b3:1021
-      Class Code                    : 060400 (base/sub/prog-if)
+      Class Code                    : 060400 (base/sub/prog-if; bytes 00 04 06)
       Secondary Bus                 : 0x42
-      Slot Number                   : 3
+      Slot Number                   : 3 (raw 0x0018)
     Command                         : 0x0547 [I/O Space, Memory Space, Bus Master, Parity Error Response, SERR# Enable, Interrupt Disable]
     Status                          : 0x0010
       [ 4] Capabilities List
@@ -63,7 +63,7 @@ Section 0 of 1: PCI Express Error Section  [PRIMARY]
         [ 6] Bad TLP
       Correctable Error Mask        : 0x00002000
       Adv. Error Cap & Control      : 0x000001a0
-        First Error Pointer         : 0 (status bit not set)
+        First Error Pointer         : 0 (n/a: no uncorrectable error logged)
         Capabilities                : ECRC Generation Capable, ECRC Check Capable, ECRC Check Enable
       Header Log                    : 00000000 00000000 00000000 00000000
 
